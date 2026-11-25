@@ -178,3 +178,27 @@ export interface ChildCard {
 export interface ChildrenList {
   children: ChildCard[];
 }
+
+export type NotificationKind =
+  | 'lesson_soon'
+  | 'lesson_soon_tutor'
+  | 'homework'
+  | 'debt'
+  | 'lesson_cancelled'
+  | 'lesson_moved'
+  | 'schedule_changed'
+  | 'homework_missing'
+  | 'payment_reminder';
+export interface NotificationItem {
+  id: number;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  lesson_id: number | null;
+  created_at: string;
+  read: boolean;
+}
+export interface NotificationsList {
+  items: NotificationItem[];
+  unread_count: number;
+}

@@ -4,6 +4,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 
 import type { Role } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { NotificationBell } from './NotificationBell';
 
 interface NavItem {
   to: string;
@@ -49,6 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Group>
             </Group>
             <Group gap="sm">
+              <NotificationBell />
               <Text size="sm" c="dimmed" visibleFrom="sm">
                 {user.full_name}
               </Text>

@@ -1,10 +1,13 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
+import relativeTime from 'dayjs/plugin/relativeTime';
 
 dayjs.locale('ru');
+dayjs.extend(relativeTime);
 
 export const fmtTime = (iso: string) => dayjs(iso).format('HH:mm');
 export const fmtDateTime = (iso: string) => dayjs(iso).format('D MMMM, HH:mm');
+export const fmtRelative = (iso: string) => dayjs(iso).fromNow();
 export const weekdayName = (iso: string) => dayjs(iso).format('dddd');
 export const toIso = (value: Date) => dayjs(value).format('YYYY-MM-DDTHH:mm:ssZ');
 export const toDateOnly = (value: Date) => dayjs(value).format('YYYY-MM-DD');
