@@ -4,6 +4,7 @@ import 'dayjs/locale/ru';
 dayjs.locale('ru');
 
 export const fmtTime = (iso: string) => dayjs(iso).format('HH:mm');
+export const fmtDate = (iso: string) => dayjs(iso).format('D MMMM YYYY');
 export const fmtDateTime = (iso: string) => dayjs(iso).format('D MMMM, HH:mm');
 export const weekdayName = (iso: string) => dayjs(iso).format('dddd');
 export const toIso = (value: Date) => dayjs(value).format('YYYY-MM-DDTHH:mm:ssZ');

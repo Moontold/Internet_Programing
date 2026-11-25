@@ -26,6 +26,7 @@ export function useUpdateParent(id: number) {
     onSuccess: () => {
       client.invalidateQueries({ queryKey: [KEY] });
       client.invalidateQueries({ queryKey: ['students'] });
+      client.invalidateQueries({ queryKey: ['finance'] });
     },
   });
 }

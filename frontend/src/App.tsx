@@ -10,6 +10,7 @@ import { ChildLessonsPage } from './pages/parent/ChildLessonsPage';
 import { ChildrenPage } from './pages/parent/ChildrenPage';
 import { StudentLessonsPage } from './pages/student/StudentLessonsPage';
 import { StudentSchedulePage } from './pages/student/StudentSchedulePage';
+import { FinancePage } from './pages/tutor/FinancePage';
 import { ParentCardPage } from './pages/tutor/ParentCardPage';
 import { ParentsPage } from './pages/tutor/ParentsPage';
 import { SchedulePage } from './pages/tutor/SchedulePage';
@@ -36,6 +37,7 @@ export function App() {
         <Route path="/students/:studentId" element={<AppShell><StudentCardPage /></AppShell>} />
         <Route path="/parents" element={<AppShell><ParentsPage /></AppShell>} />
         <Route path="/parents/:parentId" element={<AppShell><ParentCardPage /></AppShell>} />
+        <Route path="/finance" element={<AppShell><FinancePage /></AppShell>} />
       </Route>
       <Route element={<RequireRole roles={['parent']} />}>
         <Route path="/children" element={<AppShell><ChildrenPage /></AppShell>} />

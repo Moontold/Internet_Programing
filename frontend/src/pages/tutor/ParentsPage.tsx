@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 
 import { useCreateParent, useParents } from '../../api/parents';
 import type { ParentCreate } from '../../api/types';
+import { BalanceBadge } from '../../components/BalanceBadge';
 import { ParentForm } from '../../components/ParentForm';
 import { showPassword } from '../../components/PasswordModal';
 
@@ -42,13 +43,14 @@ export function ParentsPage() {
         <Text c="dimmed">{onlyActive ? 'Активных родителей нет.' : 'Родителей пока нет.'}</Text>
       ) : (
         <Card className="data-card">
-          <Table.ScrollContainer minWidth={480}>
+          <Table.ScrollContainer minWidth={560}>
             <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="lg">
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>ФИО</Table.Th>
                   <Table.Th>Телефон</Table.Th>
                   <Table.Th>Дети</Table.Th>
+                  <Table.Th>Баланс</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -62,6 +64,9 @@ export function ParentsPage() {
                     </Table.Td>
                     <Table.Td>{parent.phone || '—'}</Table.Td>
                     <Table.Td>{parent.children.map((c) => c.full_name).join(', ') || '—'}</Table.Td>
+                    <Table.Td>
+                      <BalanceBadge balance={parent.balance} debt={parent.debt} compact />
+                    </Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
