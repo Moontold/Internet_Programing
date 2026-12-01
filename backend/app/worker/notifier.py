@@ -110,7 +110,8 @@ class Notifier:
             Lesson.status == LessonStatus.HELD,
             Lesson.deleted_at.is_(None),
             Lesson.homework_text == '',
-            Lesson.scheduled_start >= now - window,
+            # Окно отсчитывается от конца занятия, включая его длительность.
+            Lesson.scheduled_start + Lesson.duration_minutes * timedelta(minutes=1) >= now - window,
             options=LESSON_OPTIONS,
         )
         due = [
