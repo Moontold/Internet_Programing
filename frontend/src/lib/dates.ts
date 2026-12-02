@@ -6,6 +6,7 @@ dayjs.locale('ru');
 dayjs.extend(relativeTime);
 
 export const fmtTime = (iso: string) => dayjs(iso).format('HH:mm');
+export const fmtDate = (iso: string) => dayjs(iso).format('D MMMM YYYY');
 export const fmtDateTime = (iso: string) => dayjs(iso).format('D MMMM, HH:mm');
 export const fmtRelative = (iso: string) => dayjs(iso).fromNow();
 export const weekdayName = (iso: string) => dayjs(iso).format('dddd');

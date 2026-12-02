@@ -17,6 +17,9 @@ function singleGrade(lesson: LessonShort): number | null {
   return visible.length === 1 ? visible[0].homework_grade : null;
 }
 
+export const isUnpaid = (lesson: LessonShort) =>
+  lesson.status === 'held' && lesson.participants.some((p) => p.paid === false);
+
 const homeworkMissed = (lesson: LessonShort) =>
   lesson.status === 'held' && lesson.participants.some((p) => p.homework_status === 'not_done');
 
@@ -48,6 +51,7 @@ export function LessonList({ lessons, onOpen, emptyText = 'Занятий нет
           {items.map((lesson) => {
             const grade = singleGrade(lesson);
             const missed = homeworkMissed(lesson);
+            const unpaid = isUnpaid(lesson);
             const names = lesson.participants.map((p) => p.full_name).join(', ');
             return (
               <UnstyledButton
@@ -72,8 +76,9 @@ export function LessonList({ lessons, onOpen, emptyText = 'Занятий нет
                       {grade}
                     </span>
                   )}
+                  {unpaid && <span className="alert-pill">Не оплачено</span>}
                   {missed && <span className="alert-pill">Домашка не выполнена</span>}
-                  {lesson.status === 'held' && grade === null && !missed && (
+                  {lesson.status === 'held' && grade === null && !missed && !unpaid && (
                     <span className="lesson-row__meta">{statusLabel.held}</span>
                   )}
                 </span>

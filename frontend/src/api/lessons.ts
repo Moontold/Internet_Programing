@@ -36,6 +36,8 @@ export function useScheduleMutation<TVars>(fn: (vars: TVars) => Promise<unknown>
       client.invalidateQueries({ queryKey: [LESSONS_KEY] });
       client.invalidateQueries({ queryKey: ['students'] });
       client.invalidateQueries({ queryKey: ['cabinet'] });
+      client.invalidateQueries({ queryKey: ['finance'] });
+      client.invalidateQueries({ queryKey: ['parents'] });
     },
   });
 }

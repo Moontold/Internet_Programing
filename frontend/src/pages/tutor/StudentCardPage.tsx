@@ -8,6 +8,7 @@ import { useLessons } from '../../api/lessons';
 import { useParents } from '../../api/parents';
 import { useResetStudentPassword, useStudent, useUpdateStudent } from '../../api/students';
 import type { StudentUpdate } from '../../api/types';
+import { BalanceBadge } from '../../components/BalanceBadge';
 import { LessonList } from '../../components/LessonList';
 import { showPassword } from '../../components/PasswordModal';
 import { StatsBadges } from '../../components/StatsBadges';
@@ -81,6 +82,10 @@ export function StudentCardPage() {
           </Text>
           <Text>
             <b>Цена занятия:</b> {fmtMoney(data.price_per_lesson)}
+          </Text>
+          <Text>
+            <b>Счёт родителя:</b>{' '}
+            <BalanceBadge balance={data.parent_balance} debt={Math.max(0, -data.parent_balance)} />
           </Text>
           <Text>
             <b>Логин:</b> {data.login}

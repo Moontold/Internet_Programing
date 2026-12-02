@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useParent, useParents, useResetParentPassword, useUpdateParent } from '../../api/parents';
 import { useCreateStudent } from '../../api/students';
 import type { ParentUpdate, StudentCreate } from '../../api/types';
+import { ParentFinanceCard } from '../../components/ParentFinanceCard';
 import { ParentForm } from '../../components/ParentForm';
 import { showPassword } from '../../components/PasswordModal';
 import { StudentForm } from '../../components/StudentForm';
@@ -98,6 +99,7 @@ export function ParentCardPage() {
           </Text>
         ))}
       </Card>
+      <ParentFinanceCard parentId={parentId} />
       <Modal opened={editing} onClose={() => setEditing(false)} title="Редактировать родителя">
         <ParentForm
           initial={data}

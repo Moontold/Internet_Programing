@@ -16,6 +16,7 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/schedule', label: 'Расписание' },
     { to: '/students', label: 'Ученики' },
     { to: '/parents', label: 'Родители' },
+    { to: '/finance', label: 'Финансы' },
   ],
   parent: [
     { to: '/children', label: 'Дети' },

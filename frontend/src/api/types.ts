@@ -27,6 +27,8 @@ export interface Parent extends ParentShort {
   contacts_note: string;
   is_active: boolean;
   children: ChildShort[];
+  balance: number;
+  debt: number;
 }
 export interface ParentCreate {
   full_name: string;
@@ -52,6 +54,7 @@ export interface StudentShort {
 }
 export interface StudentListItem extends StudentShort {
   parent: ParentShort;
+  parent_balance: number;
 }
 export interface Student extends StudentListItem {
   login: string;
@@ -117,8 +120,10 @@ export interface FileInfo {
 export interface LessonParticipant {
   student_id: number;
   full_name: string;
+  price: number | null;
   homework_status: HomeworkStatus | null;
   homework_grade: number | null;
+  paid: boolean | null;
 }
 export interface LessonShort {
   id: number;
@@ -168,6 +173,7 @@ export interface ParticipantUpdate {
   homework_status?: HomeworkStatus;
   homework_grade?: number;
   clear_grade?: boolean;
+  price?: number;
 }
 
 export interface ChildCard {
@@ -175,8 +181,56 @@ export interface ChildCard {
   series: Series[];
   stats: StudentStats;
 }
-export interface ChildrenList {
+export interface ChildrenList extends ParentBalance {
   children: ChildCard[];
+}
+
+export interface ParentBalance {
+  balance: number;
+  debt: number;
+}
+export interface Payment {
+  id: number;
+  amount: number;
+  paid_on: string;
+  comment: string;
+  created_at: string;
+}
+export interface PaymentCreate {
+  amount: number;
+  paid_on: string;
+  comment: string;
+}
+export type PaymentUpdate = Partial<PaymentCreate>;
+export interface UnpaidCharge {
+  lesson_id: number;
+  student_id: number;
+  student_name: string;
+  held_at: string;
+  price: number;
+}
+export interface ParentFinance extends ParentBalance {
+  unpaid: UnpaidCharge[];
+  payments: Payment[];
+}
+export interface ParentAccountRow extends ParentBalance {
+  parent: ParentShort;
+  unpaid_count: number;
+}
+export interface FinanceSummary {
+  parents: ParentAccountRow[];
+  total_debt: number;
+  total_prepaid: number;
+}
+export interface MonthStatsItem {
+  month: string;
+  lessons_count: number;
+  earned: number;
+  received: number;
+}
+export interface MonthlyStats {
+  year: number;
+  months: MonthStatsItem[];
 }
 
 export type NotificationKind =
