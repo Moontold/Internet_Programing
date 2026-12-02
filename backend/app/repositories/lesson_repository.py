@@ -1,12 +1,18 @@
 from datetime import datetime
-from typing import Optional, Sequence
+from typing import NamedTuple, Optional, Sequence
 
-from sqlalchemy import Select, case, func, select
+from sqlalchemy import Select, case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.finance import Charge
 from app.core.stats import HomeworkCounts
 from app.models import HomeworkStatus, Lesson, LessonSeries, LessonStatus, LessonStudent, Student, lesson_files
+
+
+class SeriesLabel(NamedTuple):
+    title: str
+    color: Optional[str]
 
 
 class LessonRepository:
@@ -76,6 +82,18 @@ class LessonRepository:
         result = await self._db.execute(stmt.order_by(Lesson.original_start))
         return result.scalars().all()
 
+    async def first_future_planned(self, series_ids: Sequence[int], now: datetime) -> Optional[Lesson]:
+        """Ближайшее будущее запланированное занятие этих серий — первое, кого коснулась правка серии."""
+        if not series_ids:
+            return None
+        stmt = (
+            self._base()
+            .where(Lesson.series_id.in_(list(series_ids)), Lesson.status == LessonStatus.PLANNED, Lesson.scheduled_start > now)
+            .order_by(Lesson.scheduled_start, Lesson.id)
+            .limit(1)
+        )
+        return (await self._db.execute(stmt)).scalars().first()
+
     async def list_between(
         self,
         start: datetime,
@@ -132,6 +150,29 @@ class LessonRepository:
         done, not_done, avg = (await self._db.execute(stmt)).one()
         return HomeworkCounts(done=int(done), not_done=int(not_done), avg_grade=float(avg) if avg is not None else None)
 
+    @staticmethod
+    def _charges_stmt() -> Select:
+        """Начисления: участия в проведённых неудалённых занятиях."""
+        return (
+            select(LessonStudent.lesson_id, LessonStudent.student_id, Lesson.scheduled_start, LessonStudent.price)
+            .join(Lesson, Lesson.id == LessonStudent.lesson_id)
+            .where(Lesson.status == LessonStatus.HELD, Lesson.deleted_at.is_(None))
+        )
+
+    @staticmethod
+    def _to_charges(rows: Sequence) -> list[Charge]:
+        return [Charge(lesson_id=row[0], student_id=row[1], held_at=row[2], price=row[3]) for row in rows]
+
+    async def held_charges(self, student_ids: list[int]) -> list[Charge]:
+        if not student_ids:
+            return []
+        stmt = self._charges_stmt().where(LessonStudent.student_id.in_(student_ids))
+        return self._to_charges((await self._db.execute(stmt)).all())
+
+    async def held_charges_between(self, start: datetime, end: datetime) -> list[Charge]:
+        stmt = self._charges_stmt().where(Lesson.scheduled_start >= start, Lesson.scheduled_start < end)
+        return self._to_charges((await self._db.execute(stmt)).all())
+
     async def previous_grade(self, student_id: int, before: datetime) -> Optional[int]:
         """Оценка ученика за последнее проведённое занятие до before."""
         stmt = (
@@ -148,10 +189,15 @@ class LessonRepository:
         )
         return (await self._db.execute(stmt)).scalar_one_or_none()
 
-    async def series_titles(self, series_ids: list[int]) -> dict[int, str]:
+    async def series_labels(self, series_ids: list[int]) -> dict[int, SeriesLabel]:
+        """Название и цвет серий одним запросом: их показывает каждое занятие серии."""
         if not series_ids:
             return {}
         result = await self._db.execute(
-            select(LessonSeries.id, LessonSeries.title).where(LessonSeries.id.in_(series_ids))
+            select(LessonSeries.id, LessonSeries.title, LessonSeries.color).where(LessonSeries.id.in_(series_ids))
         )
-        return {row.id: row.title for row in result.all()}
+        return {row.id: SeriesLabel(title=row.title, color=row.color) for row in result.all()}
+
+    async def reset_color_in_series(self, series_id: int) -> None:
+        """Снимает свой цвет у всех занятий серии, чтобы они взяли цвет серии."""
+        await self._db.execute(update(Lesson).where(Lesson.series_id == series_id).values(color=None))
