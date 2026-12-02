@@ -8,7 +8,7 @@ import { useCreateStudent, useStudents } from '../../api/students';
 import type { StudentCreate } from '../../api/types';
 import { showPassword } from '../../components/PasswordModal';
 import { StudentForm } from '../../components/StudentForm';
-import { formatLabel, gradeLabel } from '../../lib/format';
+import { fmtMoney, formatLabel, gradeLabel } from '../../lib/format';
 
 export function StudentsPage() {
   const [onlyActive, setOnlyActive] = useState(true);
@@ -45,7 +45,7 @@ export function StudentsPage() {
         <Text c="dimmed">{onlyActive ? 'Активных учеников нет.' : 'Учеников пока нет.'}</Text>
       ) : (
         <Card className="data-card">
-          <Table.ScrollContainer minWidth={600}>
+          <Table.ScrollContainer minWidth={680}>
             <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="lg">
               <Table.Thead>
                 <Table.Tr>
@@ -53,6 +53,7 @@ export function StudentsPage() {
                   <Table.Th>Класс</Table.Th>
                   <Table.Th>Формат</Table.Th>
                   <Table.Th>Родитель</Table.Th>
+                  <Table.Th>Оплата</Table.Th>
                   <Table.Th>Статус</Table.Th>
                 </Table.Tr>
               </Table.Thead>
@@ -70,6 +71,13 @@ export function StudentsPage() {
                       <Anchor component={Link} to={`/parents/${student.parent.id}`}>
                         {student.parent.full_name}
                       </Anchor>
+                    </Table.Td>
+                    <Table.Td>
+                      {student.parent_balance < 0 ? (
+                        <span className="alert-pill">Долг: {fmtMoney(-student.parent_balance)}</span>
+                      ) : (
+                        <span className="lesson-row__meta">Нет долга</span>
+                      )}
                     </Table.Td>
                     <Table.Td>
                       <Badge color={student.is_active ? 'green' : 'gray'} variant="light">

@@ -1,7 +1,8 @@
-import { Card, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core';
+import { Card, Group, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { useNavigate } from 'react-router-dom';
 
 import { useChildren } from '../../api/cabinet';
+import { BalanceBadge } from '../../components/BalanceBadge';
 import { StatsBadges } from '../../components/StatsBadges';
 import { describeSeries } from '../../lib/dates';
 import { gradeLabel } from '../../lib/format';
@@ -13,7 +14,14 @@ export function ChildrenPage() {
 
   return (
     <Stack>
-      <Title order={2}>Дети</Title>
+      <Group justify="space-between" align="center">
+        <Title order={2}>Дети</Title>
+        {children.data && (
+          <Card padding="sm">
+            <BalanceBadge balance={children.data.balance} debt={children.data.debt} />
+          </Card>
+        )}
+      </Group>
       {children.isSuccess && cards.length === 0 && (
         <Text c="dimmed">Пока ни один ребёнок не привязан к вашей учётной записи.</Text>
       )}

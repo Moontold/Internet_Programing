@@ -22,6 +22,7 @@ export function useCreateStudent() {
     onSuccess: () => {
       client.invalidateQueries({ queryKey: [KEY] });
       client.invalidateQueries({ queryKey: ['parents'] });
+      client.invalidateQueries({ queryKey: ['finance'] });
     },
   });
 }
@@ -33,6 +34,7 @@ export function useUpdateStudent(id: number) {
     onSuccess: () => {
       client.invalidateQueries({ queryKey: [KEY] });
       client.invalidateQueries({ queryKey: ['parents'] });
+      client.invalidateQueries({ queryKey: ['finance'] });
     },
   });
 }

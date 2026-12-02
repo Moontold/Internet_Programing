@@ -7,6 +7,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 
 import type { LessonShort } from '../api/types';
 import { mixWithWhite } from '../lib/colors';
+import { isUnpaid } from './LessonList';
 
 interface Props {
   lessons: LessonShort[];
@@ -48,12 +49,14 @@ export function Calendar({ lessons, onRangeChange, onOpen, onMove, onCreate, onC
   }));
 
   const renderEvent = (arg: EventContentArg) => {
-    const names = (byId.get(arg.event.id)?.participants ?? []).map((item) => item.full_name).join(', ');
+    const lesson = byId.get(arg.event.id);
+    const names = (lesson?.participants ?? []).map((item) => item.full_name).join(', ');
     return (
       <div className="fc-lesson">
         <div className="fc-lesson__time">{arg.timeText}</div>
         {arg.event.title && <div className="fc-lesson__title">{arg.event.title}</div>}
         {names && <div className="fc-lesson__names">{names}</div>}
+        {lesson && isUnpaid(lesson) && <div className="fc-lesson__unpaid">Не оплачено</div>}
       </div>
     );
   };
