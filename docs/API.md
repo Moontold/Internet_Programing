@@ -53,7 +53,9 @@
 
 - `ParentCreate`: `{full_name, login, password, phone?, contacts_note?}`; логин — латиница,
   цифры и `_ . -`, от 3 символов; пароль не короче 8 символов.
-- `Parent`: `{id, full_name, phone, login, contacts_note, is_active, children: [{id, full_name, grade, is_active}]}`.
+- `Parent`: `{id, full_name, phone, login, contacts_note, is_active, children: [{id, full_name, grade, is_active}], balance, debt}`;
+  `balance` и `debt` — счёт родителя (см. «Финансы»).
+- Платежи родителя — `GET /parents/{id}/finance` и `POST /parents/{id}/payments`, см. раздел 9.
 
 ## 4. Ученики — `/api/students`
 
@@ -68,7 +70,8 @@
 | `POST /students/{id}/reset-password` | — → `{password}` | Новый пароль из 10 символов, сессии ученика завершаются |
 
 - `StudentCreate`: `{full_name, login, password, parent_id, grade?: 1..11, grade_note?, format: 'online' | 'offline', price_per_lesson?}`.
-- `StudentListItem`: `{id, full_name, grade, grade_note, format, is_active, parent: {id, full_name, phone}}`.
+- `StudentListItem`: `{id, full_name, grade, grade_note, format, is_active, parent: {id, full_name, phone}, parent_balance}`;
+  `parent_balance` — баланс счёта родителя: минус — долг.
 - `Student` = `StudentListItem` + `{login, price_per_lesson, series: Series[], stats}`, где `series` —
   действующие серии ученика (его регулярное расписание), `stats` —
   `{homework_done_percent, homework_avg_grade}`: доля сделанных домашек среди проверенных
@@ -89,7 +92,9 @@
 | `POST /series/{id}/stop` | `{from_date}` → `Series` | Остановка: с `from_date` занятий нет, проведённые и отменённые остаются |
 
 - `SeriesCreate`: `{first_start, duration_minutes: 15..480, interval_weeks: 1..8, until?, title?, student_ids}`.
-- `Series`: `{id, first_start, duration_minutes, interval_weeks, until, title, students: [{id, full_name}]}`.
+- `Series`: `{id, first_start, duration_minutes, interval_weeks, until, title, color, students: [{id, full_name}]}`;
+  `color` — цвет занятий серии `#rrggbb` или `null`, задаётся через `POST /lessons/{id}/color`
+  со `scope: 'all'`. Новая серия при правке «это и последующие» наследует цвет старой.
 
 ## 6. Занятия — `/api/lessons`
 
@@ -103,6 +108,7 @@
 | `GET /lessons/{id}` | — → `Lesson` | Карточка занятия; родитель и ученик получают только «своё» занятие, иначе «Нет доступа к этому занятию» |
 | `PATCH /lessons/{id}` | `LessonUpdate` → `Lesson` | Перенос, длительность, состав — с областью `scope`; тема — всегда только у этого занятия |
 | `POST /lessons/{id}/cancel` | `{scope: 'this' \| 'following'}` → `Lesson` | Отмена; проведённое тоже можно отменить |
+| `POST /lessons/{id}/color` | `{scope: 'this' \| 'all', color: '#rrggbb' \| null}` → `Lesson` | Цвет занятия или всей серии (см. «Цвет занятий») |
 | `DELETE /lessons/{id}?scope=this\|following` | — → `null` | Удаление; проведённое удалить нельзя |
 | `PATCH /lessons/{id}/homework` | `{homework_text}` → `Lesson` | Сохранить текст домашнего задания |
 | `PATCH /lessons/{id}/students/{student_id}` | `{homework_status?, homework_grade?: 2..5, clear_grade?, price?}` → `Lesson` | Статус домашки, оценка и ставка участника |
@@ -110,10 +116,14 @@
 | `DELETE /lessons/{id}/files/{file_id}` | — → `null` | Открепить файл и удалить его из хранилища |
 
 - `LessonShort`: `{id, series_id, scheduled_start, duration_minutes, status: 'planned' | 'held' | 'cancelled',
-  detached, topic, title, format, participants, homework_pending, has_homework}`; `title` — название
+  detached, color, own_color, topic, title, format, participants, homework_pending, has_homework}`;
+  `color` — цвет `#rrggbb` для календаря (свой цвет занятия, иначе цвет серии, иначе `null`),
+  `own_color` — цвет задан у самого занятия, `title` — название
   серии, `format` — `online` / `offline` по участникам (`null`, если форматы разные),
   `has_homework` — есть текст или файлы домашки.
-- Участник: `{student_id, full_name, price, homework_status: 'not_checked' | 'done' | 'not_done', homework_grade}`.
+- Участник: `{student_id, full_name, price, homework_status: 'not_checked' | 'done' | 'not_done', homework_grade, paid}`;
+  `paid` — участие в проведённом занятии оплачено (`true` / `false`); `null` — занятие не проведено,
+  участник чужой или смотрит ученик. Плашка «Не оплачено» — `paid === false`.
 - `Lesson` = `LessonShort` + `{original_start, homework_text, homework_saved_at, parent_comment,
   tutor_notes, files: FileInfo[], previous_grade}`; `previous_grade` — оценка за предыдущую
   домашку, когда в занятии виден один ученик.
@@ -145,12 +155,37 @@
 Правила, общие для всех областей: проведённые занятия правкой серии не меняются, даже если
 правка начата из проведённого занятия, — `following` и `all` меняют только серию и её
 непроведённые занятия; состав проведённого занятия исправляется только с `this`, статус
-домашки и оценки оставшихся участников при этом сохраняются. Проведённое нельзя
-перенести или удалить, только отменить; отменённое не редактируется. У разового занятия
+домашки и оценки оставшихся участников при этом сохраняются. Проведённое нельзя удалить,
+только отменить; перенести его можно только как исправление записи (см. ниже); отменённое
+не редактируется. У разового занятия
 `PATCH` принимает только `this`, а при отмене и удалении `following` равносилен `this`.
 Отменённые и удалённые занятия держат своё место в серии — после правки
 серии на их неделе новое занятие не появляется. Сдвиг «всех» ровно на целое число периодов
 серии (например, на неделю при еженедельной серии) отклоняется.
+
+### Перенос проведённого занятия
+
+`PATCH /lessons/{id}` со `scheduled_start` у проведённого занятия исправляет ошибочно
+записанное время: только со `scope: 'this'` и только на время, когда занятие уже
+закончилось бы (начало + длительность ≤ сейчас). Статус остаётся «проведено», ставки,
+домашка и оценки не меняются, уведомлений нет. Ошибки: «Проведённое занятие переносится
+только с областью «только это занятие»», «Проведённое занятие можно перенести только
+на прошедшее время».
+
+### Цвет занятий
+
+`POST /lessons/{id}/color` — только репетитор; отменённое занятие — «Отменённое занятие
+нельзя редактировать».
+
+| `scope` | Что меняется |
+|---|---|
+| `this` | Свой цвет этого занятия; занятие остаётся в серии (`detached` не меняется) |
+| `all` | Цвет серии; свои цвета занятий серии снимаются, все её занятия берут цвет серии. Для разового занятия — «Занятие вне серии: доступен только режим «только это занятие»» |
+
+`color: null` снимает цвет: занятие со `scope: 'this'` возвращается к цвету серии, серия
+со `scope: 'all'` — к цвету календаря по умолчанию. Цвет не в формате `#rrggbb` — `422`.
+Для окна выбора области фронтенд смотрит `own_color`: если `true`, у занятия свой цвет
+поверх цвета серии.
 
 ### Фоновый worker
 
@@ -160,7 +195,9 @@
 |---|---|
 | 1 минута | Запланированные занятия, время которых закончилось, становятся проведёнными |
 | 1 час | Действующие серии дополняются занятиями до горизонта; удалённые не порождаются заново |
-| 1 сутки | Удаляются истёкшие сессии и записи о попытках входа старше суток |
+| 5 минут | «Скоро занятие» ученикам и родителям за `NOTIFY_LEAD_HOURS` (24 ч) до занятия, репетитору — за `NOTIFY_TUTOR_LEAD_MINUTES` (30 мин); только для не начавшихся занятий |
+| 15 минут | «Не задана домашка» репетитору через `NOTIFY_HOMEWORK_DELAY_MINUTES` (60 мин) после конца проведённого занятия с пустой домашкой; занятия, закончившиеся раньше чем за `NOTIFY_HOMEWORK_WINDOW_HOURS` (24 ч), пропускаются — первый запуск после деплоя не шлёт уведомления за старое |
+| 1 сутки | Удаляются истёкшие сессии, записи о попытках входа старше суток и уведомления старше `NOTIFICATIONS_KEEP_DAYS` (90 дней) |
 
 ## 7. Файлы — `/api/files`
 
@@ -178,9 +215,74 @@
 
 | Метод и путь | Кто | `payload` | Что делает |
 |---|---|---|---|
-| `GET /parent/children` | родитель | `{children: [{student, series, stats}]}` | Дети с регулярным расписанием и статистикой домашек |
+| `GET /parent/children` | родитель | `{children: [{student, series, stats}], balance, debt}` | Дети с регулярным расписанием и статистикой домашек, баланс родителя |
+| `GET /parent/finance` | родитель | `{balance, debt}` | Свой баланс |
 | `GET /parent/children/{student_id}/lessons?start=&end=` | родитель | `{lessons: LessonShort[]}` | Занятия своего ребёнка за период; чужой ребёнок — «Нет доступа к этому ученику» |
 | `GET /student/lessons?start=&end=` | ученик | `{lessons: LessonShort[]}` | Свои занятия с домашками, оценками и плашкой `homework_pending` |
 | `GET /student/series` | ученик | `{series: Series[]}` | Своё регулярное расписание |
 
 Карточку занятия из кабинета открывают через `GET /lessons/{id}`, файлы — через `GET /files/{id}`.
+
+## 9. Финансы
+
+Раздел репетитора: родителю и ученику отвечает `403` (свой баланс родитель получает через
+`GET /parent/finance`). Правила расчёта и контрольные примеры — в документе
+«Правила финансов и уведомлений (спринт 3)».
+
+| Метод и путь | Тело → `payload` | Что делает |
+|---|---|---|
+| `GET /finance/summary` | — → `FinanceSummary` | Итоги долгов и предоплат и список родителей: должники первыми |
+| `GET /finance/stats?year=` | — → `{year, months: MonthStatsItem[]}` | Заработок по месяцам года (по умолчанию текущего) |
+| `GET /parents/{id}/finance` | — → `ParentFinance` | Баланс, неоплаченные занятия и платежи родителя |
+| `POST /parents/{id}/payments` | `PaymentCreate` → `Payment` | Внести платёж |
+| `PATCH /payments/{id}` | `PaymentUpdate` → `Payment` | Изменить сумму, дату или комментарий |
+| `DELETE /payments/{id}` | — → `null` | Удалить платёж |
+| `POST /parents/{id}/remind-payment` | — → `null` | «Напомнить об оплате»: уведомление родителю с текущим долгом; без долга — «У этого родителя нет задолженности» |
+
+- `PaymentCreate`: `{amount, paid_on, comment?}`; `PaymentUpdate` — те же поля, все необязательны.
+  Сумма — целые рубли, минус — возврат или исправление. Ошибки: «Сумма платежа не может быть
+  нулевой», «Сумма платежа слишком большая» (по модулю больше 1 000 000), «Дата платежа не может
+  быть в будущем» (по дате часового пояса установки); комментарий длиннее 500 символов — `422`.
+- `Payment`: `{id, amount, paid_on, comment, created_at}`.
+- `ParentFinance`: `{balance, debt, unpaid: [{lesson_id, student_id, student_name, held_at, price}], payments: Payment[]}`;
+  `unpaid` — по порядку зачёта, ранние первыми; `payments` — новые первыми.
+- `FinanceSummary`: `{parents: [{parent: {id, full_name, phone}, balance, debt, unpaid_count}], total_debt, total_prepaid}`.
+- `MonthStatsItem`: `{month: 'YYYY-MM', lessons_count, earned, received}` — проведено занятий
+  (групповое — один раз), наработано по ставкам участников, получено по датам платежей.
+
+Баланс = Σ платежей − Σ ставок участий детей родителя в проведённых неудалённых занятиях;
+`debt = max(0, −balance)`. Платежи закрывают участия от самого раннего (по началу занятия,
+затем по `id` занятия и ученика); частично покрытое и все следующие не оплачены. Баланс и
+«оплачено» не хранятся, поэтому правка платежа, ставки или отмена проведённого занятия сразу
+меняют их везде.
+
+## 10. Уведомления — `/api/notifications`
+
+Уведомление сначала записывается в БД: колокольчик на сайте и бот ВКонтакте (спринт 4)
+читают одну и ту же запись. Доступно любому вошедшему, каждый видит только свои.
+
+| Метод и путь | `payload` | Что делает |
+|---|---|---|
+| `GET /notifications?limit=20` | `{items: NotificationItem[], unread_count}` | Последние уведомления (новые первыми, `limit` 1..100) и число непрочитанных |
+| `POST /notifications/read` | `null` | Отметить все уведомления прочитанными |
+
+`NotificationItem`: `{id, kind, title, body, lesson_id, created_at, read}`; текст целиком — в `title`.
+Клик: с `lesson_id` — карточка занятия; `schedule_changed` без занятия — «Дети» (родитель) или
+«Расписание» (ученик); `debt` и `payment_reminder` — баланс в разделе «Дети».
+
+| `kind` | Событие | Кому |
+|---|---|---|
+| `lesson_cancelled` | Отменено одно будущее занятие (`scope: 'this'` или разовое) | Ученики и их родители |
+| `lesson_moved` | Одно занятие перенесено на будущее время (`scope: 'this'`) | Ученики и их родители, при каждом переносе |
+| `schedule_changed` | Перенос `following` / `all` или отмена `following`, если затронуто будущее занятие | Ученики и их родители, одно сообщение на изменение |
+| `homework` | К проведённому занятию впервые сохранён непустой текст домашки | Ученики и их родители (родителю — по уведомлению на ребёнка) |
+| `debt` | То же событие, если у родителя после него есть долг | Родитель, один раз на занятие |
+| `payment_reminder` | `POST /parents/{id}/remind-payment` | Родитель, при каждом нажатии |
+| `lesson_soon` | До занятия меньше суток (worker); после переноса — снова | Ученики и их родители (родителю — по уведомлению на ребёнка) |
+| `lesson_soon_tutor` | До занятия меньше 30 минут (worker) | Репетитор |
+| `homework_missing` | Через час после конца проведённого занятия домашка пуста (worker) | Репетитор |
+
+Деактивированным уведомления не создаются. Отмена задним числом, удаление, перенос
+проведённого, смена цвета, темы, заметок и состава уведомлений не создают. Повторы, в том числе после перезапуска worker'а, гасит
+уникальный `dedupe_key`; сбой создания уведомления пишется в лог и не отменяет основное действие.
+Тексты — матрица 4.2 документа «Правила финансов и уведомлений (спринт 3)».
