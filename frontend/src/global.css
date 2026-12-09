@@ -75,6 +75,10 @@ body {
   background: var(--surface);
 }
 
+.app-tabs > .app-tab {
+  flex: 1 1 auto;
+}
+
 .app-tab {
   color: var(--ink-muted);
   font-size: 0.8125rem;
@@ -431,4 +435,12 @@ body {
 
 .notification-row[data-unread] {
   box-shadow: inset 3px 0 0 var(--mantine-color-ink-7);
+}
+
+.vk-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  line-height: 1.2;
 }

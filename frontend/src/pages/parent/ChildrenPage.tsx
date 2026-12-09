@@ -6,6 +6,7 @@ import { BalanceBadge } from '../../components/BalanceBadge';
 import { StatsBadges } from '../../components/StatsBadges';
 import { describeSeries } from '../../lib/dates';
 import { gradeLabel } from '../../lib/format';
+import { EmptyState, QueryState } from '../../components/QueryState';
 
 export function ChildrenPage() {
   const children = useChildren();
@@ -22,8 +23,9 @@ export function ChildrenPage() {
           </Card>
         )}
       </Group>
+      <QueryState query={children} />
       {children.isSuccess && cards.length === 0 && (
-        <Text c="dimmed">Пока ни один ребёнок не привязан к вашей учётной записи.</Text>
+        <EmptyState>Пока ни один ребёнок не привязан к вашей учётной записи.</EmptyState>
       )}
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         {cards.map((card) => (

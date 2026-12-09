@@ -15,6 +15,7 @@ import { StatsBadges } from '../../components/StatsBadges';
 import { StudentForm } from '../../components/StudentForm';
 import { describeSeries } from '../../lib/dates';
 import { fmtMoney, formatLabel, gradeLabel } from '../../lib/format';
+import { QueryState } from '../../components/QueryState';
 
 const lessonsFrom = dayjs().subtract(2, 'month').startOf('day').toDate();
 const lessonsTo = dayjs().add(1, 'month').endOf('day').toDate();
@@ -29,7 +30,7 @@ export function StudentCardPage() {
   const reset = useResetStudentPassword(studentId);
   const [editing, setEditing] = useState(false);
 
-  if (!student.data) return null;
+  if (!student.data) return <QueryState query={student} />;
   const data = student.data;
   const onError = (error: Error) => notifications.show({ color: 'red', message: error.message });
 
@@ -118,12 +119,16 @@ export function StudentCardPage() {
         <Title order={4} mb="xs">
           Занятия
         </Title>
-        <LessonList
-          lessons={lessons.data ?? []}
-          showParticipants={false}
-          onOpen={(lesson) => navigate(`/lessons/${lesson.id}`)}
-          emptyText="За последние два месяца и ближайший месяц занятий нет"
-        />
+        {lessons.isSuccess ? (
+          <LessonList
+            lessons={lessons.data}
+            showParticipants={false}
+            onOpen={(lesson) => navigate(`/lessons/${lesson.id}`)}
+            emptyText="За последние два месяца и ближайший месяц занятий нет"
+          />
+        ) : (
+          <QueryState query={lessons} />
+        )}
       </Card>
       <Modal opened={editing} onClose={() => setEditing(false)} title="Редактировать ученика" closeOnEscape={false}>
         <StudentForm

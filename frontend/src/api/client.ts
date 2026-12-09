@@ -16,7 +16,9 @@ interface Envelope<T> {
 export const AUTH_LOGOUT_EVENT = 'auth:logout';
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api${path}`, { credentials: 'include', ...init });
+  const response = await fetch(`/api${path}`, { credentials: 'include', ...init }).catch(() => {
+    throw new ApiError('Нет связи с сервером. Проверьте интернет и повторите.', 0);
+  });
   if (response.status === 401) {
     window.dispatchEvent(new Event(AUTH_LOGOUT_EVENT));
     throw new ApiError('Требуется вход', 401);

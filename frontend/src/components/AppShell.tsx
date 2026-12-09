@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Container>
       </MantineShell.Main>
       <MantineShell.Footer className="app-footer" hiddenFrom="sm" withBorder={false}>
-        <Group h="100%" grow gap={0}>
+        <Group h="100%" gap={0} wrap="nowrap" className="app-tabs">
           {items.map((item) => (
             <NavLink key={item.to} to={item.to} className="app-tab">
               {item.label}

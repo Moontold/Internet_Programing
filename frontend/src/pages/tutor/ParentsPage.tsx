@@ -1,4 +1,4 @@
-import { Anchor, Button, Card, Group, Modal, Switch, Table, Text, Title } from '@mantine/core';
+import { Anchor, Button, Card, Group, Modal, Switch, Table, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,6 +8,7 @@ import type { ParentCreate } from '../../api/types';
 import { BalanceBadge } from '../../components/BalanceBadge';
 import { ParentForm } from '../../components/ParentForm';
 import { showPassword } from '../../components/PasswordModal';
+import { EmptyState, QueryState } from '../../components/QueryState';
 
 export function ParentsPage() {
   const parents = useParents();
@@ -39,8 +40,10 @@ export function ParentsPage() {
           <Button onClick={() => setOpen(true)}>Добавить</Button>
         </Group>
       </Group>
-      {parents.isSuccess && rows.length === 0 ? (
-        <Text c="dimmed">{onlyActive ? 'Активных родителей нет.' : 'Родителей пока нет.'}</Text>
+      {!parents.isSuccess ? (
+        <QueryState query={parents} />
+      ) : rows.length === 0 ? (
+        <EmptyState>{onlyActive ? 'Активных родителей нет.' : 'Родителей пока нет.'}</EmptyState>
       ) : (
         <Card className="data-card">
           <Table.ScrollContainer minWidth={560}>

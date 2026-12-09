@@ -10,6 +10,7 @@ import { ParentFinanceCard } from '../../components/ParentFinanceCard';
 import { ParentForm } from '../../components/ParentForm';
 import { showPassword } from '../../components/PasswordModal';
 import { StudentForm } from '../../components/StudentForm';
+import { QueryState } from '../../components/QueryState';
 
 export function ParentCardPage() {
   const parentId = Number(useParams().parentId);
@@ -21,7 +22,7 @@ export function ParentCardPage() {
   const [editing, setEditing] = useState(false);
   const [addingChild, setAddingChild] = useState(false);
 
-  if (!parent.data) return null;
+  if (!parent.data) return <QueryState query={parent} />;
   const data = parent.data;
   const onError = (error: Error) => notifications.show({ color: 'red', message: error.message });
 

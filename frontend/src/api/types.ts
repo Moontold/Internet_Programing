@@ -256,3 +256,13 @@ export interface NotificationsList {
   items: NotificationItem[];
   unread_count: number;
 }
+
+export type VkUnlinkReason = 'messages_forbidden';
+export interface VkStatus {
+  enabled: boolean;
+  linked: boolean;
+  community_url: string | null;
+  code: string | null;
+  code_expires_at: string | null;
+  unlinked_reason: VkUnlinkReason | null;
+}

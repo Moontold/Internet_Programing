@@ -13,6 +13,7 @@ import { ParticipantsTable } from '../../components/ParticipantsTable';
 import { askCancelScope } from '../../components/ScopeDialog';
 import { fmtDateTime, weekdayName } from '../../lib/dates';
 import { formatLabel, statusColor, statusLabel } from '../../lib/format';
+import { QueryState } from '../../components/QueryState';
 
 const metaLine = (lesson: Lesson) =>
   [
@@ -48,8 +49,7 @@ export function LessonPage() {
   const [moveOpen, setMoveOpen] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
 
-  if (lesson.isError) return <Text c="dimmed">{lesson.error.message}</Text>;
-  if (!lesson.data) return null;
+  if (!lesson.data) return <QueryState query={lesson} />;
   const data = lesson.data;
   const onError = (error: Error) => notifications.show({ color: 'red', message: error.message });
   const ok = (message: string) => () => notifications.show({ color: 'green', message });
@@ -96,9 +96,9 @@ export function LessonPage() {
           Тема
         </Title>
         {isTutor ? (
-          <Group align="flex-end" wrap="nowrap">
+          <Group align="flex-end" justify="flex-end" gap="sm">
             <TextInput
-              style={{ flex: 1 }}
+              style={{ flex: '1 1 220px' }}
               aria-label="Тема занятия"
               value={topic}
               onChange={(e) => setTopic(e.currentTarget.value)}

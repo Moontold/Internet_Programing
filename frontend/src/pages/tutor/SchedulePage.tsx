@@ -17,6 +17,7 @@ import { LessonList } from '../../components/LessonList';
 import { MoveLessonModal } from '../../components/MoveLessonModal';
 import { askMoveScope } from '../../components/ScopeDialog';
 import { addDays, startOfWeek } from '../../lib/dates';
+import { QueryState } from '../../components/QueryState';
 
 const currentWeek = () => ({ start: startOfWeek(new Date()), end: addDays(startOfWeek(new Date()), 7) });
 
@@ -90,17 +91,24 @@ export function SchedulePage() {
               {weekLabel(range.start)}
             </Text>
           </Stack>
-          <LessonList lessons={lessons.data ?? []} onOpen={(lesson) => openLesson(lesson.id)} emptyText="На этой неделе занятий нет" />
+          {lessons.isSuccess ? (
+            <LessonList lessons={lessons.data} onOpen={(lesson) => openLesson(lesson.id)} emptyText="На этой неделе занятий нет" />
+          ) : (
+            <QueryState query={lessons} />
+          )}
         </>
       ) : (
-        <Calendar
-          lessons={lessons.data ?? []}
-          onRangeChange={(start, end) => setRange({ start, end })}
-          onOpen={openLesson}
-          onMove={moveDropped}
-          onCreate={setCreateAt}
-          onContextMenu={(lesson, x, y) => setMenu({ lesson, x, y })}
-        />
+        <>
+          {lessons.isError && <QueryState query={lessons} />}
+          <Calendar
+            lessons={lessons.data ?? []}
+            onRangeChange={(start, end) => setRange({ start, end })}
+            onOpen={openLesson}
+            onMove={moveDropped}
+            onCreate={setCreateAt}
+            onContextMenu={(lesson, x, y) => setMenu({ lesson, x, y })}
+          />
+        </>
       )}
 
       <LessonContextMenu

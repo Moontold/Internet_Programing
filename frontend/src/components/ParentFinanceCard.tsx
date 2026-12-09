@@ -16,6 +16,7 @@ import { fmtDate, fmtDateTime } from '../lib/dates';
 import { fmtMoney } from '../lib/format';
 import { BalanceBadge } from './BalanceBadge';
 import { PaymentForm } from './PaymentForm';
+import { QueryState } from './QueryState';
 
 export function ParentFinanceCard({ parentId }: { parentId: number }) {
   const finance = useParentFinance(parentId);
@@ -27,7 +28,7 @@ export function ParentFinanceCard({ parentId }: { parentId: number }) {
   const [editing, setEditing] = useState<Payment | null>(null);
   const onError = (error: Error) => notifications.show({ color: 'red', message: error.message });
 
-  if (!finance.data) return null;
+  if (!finance.data) return <QueryState query={finance} />;
   const data = finance.data;
 
   return (
