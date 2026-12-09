@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, qs } from './client';
+import { markStaleAfterDeletion } from './deletion';
 import type { Student, StudentCreate, StudentListItem, StudentUpdate } from './types';
 
 const KEY = 'students';
@@ -43,3 +44,11 @@ export const useResetStudentPassword = (id: number) =>
   useMutation({
     mutationFn: () => api.post<{ password: string }>(`/students/${id}/reset-password`).then((r) => r.password),
   });
+
+export function useDeleteStudent(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.del<null>(`/students/${id}`),
+    onSuccess: () => markStaleAfterDeletion(client),
+  });
+}

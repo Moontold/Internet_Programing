@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from './client';
+import { markStaleAfterDeletion } from './deletion';
 import type { Parent, ParentCreate, ParentUpdate } from './types';
 
 const KEY = 'parents';
@@ -35,3 +36,11 @@ export const useResetParentPassword = (id: number) =>
   useMutation({
     mutationFn: () => api.post<{ password: string }>(`/parents/${id}/reset-password`).then((r) => r.password),
   });
+
+export function useDeleteParent(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.del<null>(`/parents/${id}`),
+    onSuccess: () => markStaleAfterDeletion(client),
+  });
+}
