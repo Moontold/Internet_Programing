@@ -256,3 +256,63 @@ export interface NotificationsList {
   items: NotificationItem[];
   unread_count: number;
 }
+
+export interface Crumb {
+  id: number;
+  title: string;
+}
+export interface TopicNode {
+  id: number;
+  title: string;
+  position: number;
+  total_count: number;
+  published_count: number;
+  files_count: number;
+  children: TopicNode[];
+}
+export interface TopicTree {
+  topics: TopicNode[];
+}
+export interface MaterialShort {
+  id: number;
+  title: string;
+  is_published: boolean;
+  position: number;
+  updated_at: string;
+  files_count: number;
+}
+export interface TopicDetail {
+  id: number;
+  title: string;
+  parent_id: number | null;
+  crumbs: Crumb[];
+  children: TopicNode[];
+  materials: MaterialShort[];
+}
+export interface MaterialDetail {
+  id: number;
+  topic_id: number;
+  title: string;
+  body_md: string;
+  is_published: boolean;
+  position: number;
+  created_at: string;
+  updated_at: string;
+  crumbs: Crumb[];
+  files: FileInfo[];
+}
+export interface SearchHit {
+  id: number;
+  title: string;
+  path: string;
+}
+export interface SearchResults {
+  topics: SearchHit[];
+  materials: SearchHit[];
+}
+export interface MaterialPatch {
+  title?: string;
+  body_md?: string;
+  is_published?: boolean;
+}
+export type MoveDirection = 'up' | 'down';
