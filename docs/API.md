@@ -230,7 +230,7 @@
 | Метод и путь | Тело → `payload` | Что делает |
 |---|---|---|
 | `GET /finance/summary` | — → `FinanceSummary` | Итоги долгов и предоплат и список родителей: должники первыми |
-| `GET /finance/stats?year=` | — → `{year, months: MonthStatsItem[]}` | Заработок по месяцам года (по умолчанию текущего) |
+| `GET /finance/stats?year=` | — → `{year, months: MonthStatsItem[]}` | Заработок по месяцам года (`2000..2100`, по умолчанию текущий; вне диапазона — `422`) |
 | `GET /parents/{id}/finance` | — → `ParentFinance` | Баланс, неоплаченные занятия и платежи родителя |
 | `POST /parents/{id}/payments` | `PaymentCreate` → `Payment` | Внести платёж |
 | `PATCH /payments/{id}` | `PaymentUpdate` → `Payment` | Изменить сумму, дату или комментарий |
