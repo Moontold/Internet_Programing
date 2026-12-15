@@ -50,6 +50,7 @@
 | `GET /parents/{id}` | — → `Parent` | Карточка с детьми |
 | `PATCH /parents/{id}` | `ParentUpdate` → `Parent` | Частичная правка; `is_active: false` запрещает вход и завершает сессии |
 | `POST /parents/{id}/reset-password` | — → `{password}` | Новый пароль из 10 символов, сессии родителя завершаются |
+| `DELETE /parents/{id}` | — → `null` | Полностью удалить родителя вместе с его детьми, их одиночными занятиями/сериями/файлами, платежами, сессиями, уведомлениями и привязкой ВК |
 
 - `ParentCreate`: `{full_name, login, password, phone?, contacts_note?}`; логин — латиница,
   цифры и `_ . -`, от 3 символов; пароль не короче 8 символов.
@@ -68,6 +69,7 @@
 | `GET /students/{id}` | — → `Student` | Карточка ученика |
 | `PATCH /students/{id}` | `StudentUpdate` → `Student` | Частичная правка; `parent_id` перепривязывает к другому родителю, явный `grade: null` сбрасывает класс, `is_active: false` деактивирует |
 | `POST /students/{id}/reset-password` | — → `{password}` | Новый пароль из 10 символов, сессии ученика завершаются |
+| `DELETE /students/{id}` | — → `null` | Полностью удалить ученика вместе с участием в занятиях, домашками, оценками, сессиями, уведомлениями и привязкой ВК; занятия и серии с другими учениками остаются, осиротевшие и их файлы удаляются |
 
 - `StudentCreate`: `{full_name, login, password, parent_id, grade?: 1..11, grade_note?, format: 'online' | 'offline', price_per_lesson?}`.
 - `StudentListItem`: `{id, full_name, grade, grade_note, format, is_active, parent: {id, full_name, phone}, parent_balance}`;
