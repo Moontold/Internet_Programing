@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.errors import AppError
 from app.database import async_session_maker
 from app.middleware import csrf_middleware
-from app.routers import auth, cabinet, files, finance, health, lessons, notifications, parents, series, students, theory
+from app.routers import auth, cabinet, files, finance, health, lessons, notifications, parents, series, students, theory, vk
 from app.services.auth_service import AuthService
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
@@ -67,3 +67,4 @@ app.include_router(cabinet.router, prefix=API_PREFIX)
 app.include_router(finance.router, prefix=API_PREFIX)
 app.include_router(notifications.router, prefix=API_PREFIX)
 app.include_router(theory.router, prefix=API_PREFIX)
+app.include_router(vk.router, prefix=API_PREFIX)

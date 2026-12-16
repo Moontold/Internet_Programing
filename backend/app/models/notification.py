@@ -29,3 +29,4 @@ class Notification(Base):
     vk_state: Mapped[str] = mapped_column(String(16), nullable=False, default='pending', index=True)
     vk_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     vk_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    vk_next_attempt_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

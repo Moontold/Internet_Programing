@@ -5,12 +5,14 @@ from typing import Awaitable, Callable
 
 from sqlalchemy import or_
 
+from app.clients.vk_client import VkClient
 from app.config import settings
 from app.core.lesson_factory import build_lesson, series_rule
 from app.core.schedule import is_finished, missing_occurrences
 from app.database import DataBaseWorker, create_db
 from app.models import Lesson, LessonSeries, LessonStatus, LoginAttempt, Session
 from app.worker.notifier import Notifier
+from app.worker.vk_bot import VkBot
 
 MINUTE = 60
 HOUR = 3600
@@ -25,7 +27,13 @@ class Scheduler:
     def __init__(self) -> None:
         self.log = logging.getLogger('Scheduler')
         self.db: DataBaseWorker = create_db()
-        self.notifier = Notifier(db=self.db)
+        self.vk = VkClient(token=settings.vk_group_token.strip()) if settings.vk_enabled else None
+        self.notifier = Notifier(db=self.db, vk=self.vk)
+        self.vk_bot = (
+            VkBot(db=self.db, vk=self.vk, group_id=settings.vk_group_id)
+            if self.vk is not None and settings.vk_group_id is not None
+            else None
+        )
 
     # --- задачи --------------------------------------------------------------------------
 
@@ -116,10 +124,19 @@ class Scheduler:
             settings.app_timezone,
             settings.schedule_horizon_weeks,
         )
-        await asyncio.gather(
+        tasks = [
             self._every(seconds=MINUTE, task=self.mark_finished_lessons, name='mark_finished_lessons'),
             self._every(seconds=HOUR, task=self.top_up_series, name='top_up_series'),
             self._every(seconds=DAY, task=self.cleanup, name='cleanup'),
             self._every(seconds=5 * MINUTE, task=self.notifier.notify_upcoming, name='notify_upcoming'),
             self._every(seconds=15 * MINUTE, task=self.notifier.notify_missing_homework, name='notify_missing_homework'),
-        )
+        ]
+        if self.vk is not None:
+            tasks.append(self._every(seconds=15, task=self.notifier.deliver_pending, name='deliver_pending'))
+            if self.vk_bot is not None:
+                tasks.append(self.vk_bot.run())
+            else:
+                self.log.warning('VK_GROUP_ID is empty: VK Long Poll bot disabled, delivery only')
+        else:
+            self.log.info('VK bot disabled: VK_GROUP_TOKEN is empty')
+        await asyncio.gather(*tasks)
