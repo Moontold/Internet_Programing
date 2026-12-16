@@ -6,6 +6,9 @@ import { AppShell } from './components/AppShell';
 import { LessonPage } from './pages/common/LessonPage';
 import { LoginPage } from './pages/common/LoginPage';
 import { ProfilePage } from './pages/common/ProfilePage';
+import { MaterialEditPage } from './pages/common/theory/MaterialEditPage';
+import { MaterialPage } from './pages/common/theory/MaterialPage';
+import { TheoryPage } from './pages/common/theory/TheoryPage';
 import { ChildLessonsPage } from './pages/parent/ChildLessonsPage';
 import { ChildrenPage } from './pages/parent/ChildrenPage';
 import { StudentLessonsPage } from './pages/student/StudentLessonsPage';
@@ -30,6 +33,9 @@ export function App() {
         <Route path="/" element={<Home />} />
         <Route path="/profile" element={<AppShell><ProfilePage /></AppShell>} />
         <Route path="/lessons/:lessonId" element={<AppShell><LessonPage /></AppShell>} />
+        <Route path="/theory" element={<AppShell><TheoryPage /></AppShell>} />
+        <Route path="/theory/topics/:topicId" element={<AppShell><TheoryPage /></AppShell>} />
+        <Route path="/theory/materials/:materialId" element={<AppShell><MaterialPage /></AppShell>} />
       </Route>
       <Route element={<RequireRole roles={['tutor']} />}>
         <Route path="/schedule" element={<AppShell><SchedulePage /></AppShell>} />
@@ -38,6 +44,7 @@ export function App() {
         <Route path="/parents" element={<AppShell><ParentsPage /></AppShell>} />
         <Route path="/parents/:parentId" element={<AppShell><ParentCardPage /></AppShell>} />
         <Route path="/finance" element={<AppShell><FinancePage /></AppShell>} />
+        <Route path="/theory/materials/:materialId/edit" element={<AppShell><MaterialEditPage /></AppShell>} />
       </Route>
       <Route element={<RequireRole roles={['parent']} />}>
         <Route path="/children" element={<AppShell><ChildrenPage /></AppShell>} />
