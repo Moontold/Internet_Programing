@@ -48,3 +48,7 @@ class StudentRepository:
         self._db.add(student)
         await self._db.flush()
         return student
+
+    async def delete(self, student: Student) -> None:
+        await self._db.delete(student)
+        await self._db.flush()

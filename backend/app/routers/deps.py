@@ -8,11 +8,16 @@ from app.database import get_session
 from app.models import Role, User
 from app.services.auth_service import AuthService
 from app.services.cabinet_service import CabinetService
+from app.services.deletion_service import DeletionService
 from app.services.file_service import FileService
+from app.services.finance_service import FinanceService
 from app.services.lesson_service import LessonService
+from app.services.notification_service import NotificationService
 from app.services.parent_service import ParentService
 from app.services.series_service import SeriesService
 from app.services.student_service import StudentService
+from app.services.theory_service import TheoryService
+from app.services.vk_service import VkService
 
 SESSION_COOKIE = 'session'
 
@@ -69,8 +74,28 @@ def get_file_service(db: AsyncSession = Depends(get_session)) -> FileService:
     return FileService(db=db)
 
 
+def get_finance_service(db: AsyncSession = Depends(get_session)) -> FinanceService:
+    return FinanceService(db=db)
+
+
+def get_notification_service(db: AsyncSession = Depends(get_session)) -> NotificationService:
+    return NotificationService(db=db)
+
+
 def get_cabinet_service(db: AsyncSession = Depends(get_session)) -> CabinetService:
     return CabinetService(db=db)
+
+
+def get_theory_service(db: AsyncSession = Depends(get_session)) -> TheoryService:
+    return TheoryService(db=db)
+
+
+def get_deletion_service(db: AsyncSession = Depends(get_session)) -> DeletionService:
+    return DeletionService(db=db)
+
+
+def get_vk_service(db: AsyncSession = Depends(get_session)) -> VkService:
+    return VkService(db=db)
 
 
 def get_session_token(request: Request) -> Optional[str]:

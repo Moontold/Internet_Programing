@@ -2,8 +2,9 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends
 
-from app.routers.deps import get_student_service, require_tutor
+from app.routers.deps import get_deletion_service, get_student_service, require_tutor
 from app.schemas.auth import PasswordPayload, PasswordResponse
+from app.schemas.base import OkResponse
 from app.schemas.student import (
     StudentCreate,
     StudentCreatedResponse,
@@ -11,6 +12,7 @@ from app.schemas.student import (
     StudentsResponse,
     StudentUpdate,
 )
+from app.services.deletion_service import DeletionService
 from app.services.student_service import StudentService
 
 router = APIRouter(prefix='/students', tags=['students'], dependencies=[Depends(require_tutor)])
@@ -53,3 +55,12 @@ async def reset_student_password(
 ) -> PasswordResponse:
     password = await service.reset_password(student_id=student_id)
     return PasswordResponse(payload=PasswordPayload(password=password))
+
+
+@router.delete('/{student_id}', response_model=OkResponse, summary='Полностью удалить ученика и его данные')
+async def delete_student(
+    student_id: int,
+    service: DeletionService = Depends(get_deletion_service),
+) -> OkResponse:
+    await service.delete_student(student_id=student_id)
+    return OkResponse()
