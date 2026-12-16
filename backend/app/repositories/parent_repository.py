@@ -37,3 +37,7 @@ class ParentRepository:
         self._db.add(parent)
         await self._db.flush()
         return parent
+
+    async def delete(self, parent: Parent) -> None:
+        await self._db.delete(parent)
+        await self._db.flush()

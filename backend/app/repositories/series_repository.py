@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Optional, Sequence
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, delete, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import LessonSeries, series_students
@@ -33,3 +33,16 @@ class SeriesRepository:
         )
         result = await self._db.execute(stmt)
         return result.scalars().unique().all()
+
+    async def ids_for_student(self, student_id: int) -> list[int]:
+        result = await self._db.execute(
+            select(series_students.c.series_id).where(series_students.c.student_id == student_id)
+        )
+        return list(result.scalars().all())
+
+    async def delete_without_students(self, series_ids: list[int]) -> None:
+        if not series_ids:
+            return
+        taken = select(series_students.c.series_id).where(series_students.c.series_id == LessonSeries.id)
+        await self._db.execute(delete(LessonSeries).where(LessonSeries.id.in_(series_ids), ~exists(taken)))
+        await self._db.flush()

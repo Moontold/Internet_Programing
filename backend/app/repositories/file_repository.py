@@ -1,8 +1,9 @@
-from typing import Optional
+from typing import Optional, Sequence
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import File
+from app.models import File, lesson_files
 
 
 class FileRepository:
@@ -20,3 +21,14 @@ class FileRepository:
     async def delete(self, file: File) -> None:
         await self._db.delete(file)
         await self._db.flush()
+
+    async def list_for_lessons(self, lesson_ids: list[int]) -> Sequence[File]:
+        if not lesson_ids:
+            return []
+        stmt = (
+            select(File)
+            .join(lesson_files, lesson_files.c.file_id == File.id)
+            .where(lesson_files.c.lesson_id.in_(lesson_ids))
+        )
+        result = await self._db.execute(stmt)
+        return result.scalars().unique().all()

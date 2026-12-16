@@ -9,7 +9,7 @@ from app.services.lesson_service import LessonService
 router = APIRouter(prefix='/files', tags=['files'])
 
 
-@router.get('/{file_id}', summary='Скачать файл: только тем, кому доступно занятие')
+@router.get('/{file_id}', summary='Скачать файл: домашки или опубликованного материала теории')
 async def download_file(
     file_id: int,
     inline: bool = False,

@@ -1,6 +1,7 @@
 import re
 import uuid
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import aiofiles
@@ -11,9 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.core.errors import AppError
 from app.core.projection import Access, to_file_info
-from app.models import File, LessonStatus
+from app.models import File, LessonStatus, Role
 from app.repositories.file_repository import FileRepository
 from app.repositories.lesson_repository import LessonRepository
+from app.repositories.material_repository import MaterialRepository
 from app.schemas.file import FileInfo
 
 CHUNK = 1024 * 1024
@@ -45,6 +47,7 @@ class FileService:
         self._db = db
         self._files = FileRepository(db=db)
         self._lessons = LessonRepository(db=db)
+        self._materials = MaterialRepository(db=db)
         self._root = Path(settings.upload_dir)
 
     def _path(self, stored_name: str) -> Path:
@@ -108,14 +111,57 @@ class FileService:
         await self._db.commit()
         await self._remove_from_disk(stored_name=file.stored_name)
 
+    async def upload_to_material(self, material_id: int, upload: UploadFile, user_id: int) -> FileInfo:
+        material = await self._materials.get(material_id=material_id)
+        if material is None:
+            raise AppError('Материал не найден')
+        original = _display_name(filename=upload.filename)
+        stored_name = uuid.uuid4().hex + _safe_suffix(name=original)
+        size = await self._write(upload=upload, stored_name=stored_name)
+        try:
+            file = await self._files.add(file=File(
+                original_name=original,
+                stored_name=stored_name,
+                size=size,
+                mime=(upload.content_type or 'application/octet-stream')[:100],
+                uploaded_by=user_id,
+            ))
+            await self._materials.attach(material_id=material.id, file_id=file.id)
+            material.updated_at = datetime.now(timezone.utc)
+            await self._db.commit()
+        except Exception:
+            await self._remove_from_disk(stored_name=stored_name)
+            raise
+        return to_file_info(file=file)
+
+    async def remove_from_material(self, material_id: int, file_id: int) -> None:
+        material = await self._materials.get(material_id=material_id)
+        if material is None:
+            raise AppError('Материал не найден')
+        file = next((item for item in material.files if item.id == file_id), None)
+        if file is None:
+            raise AppError('Файл не прикреплён к этому материалу')
+        await self._materials.detach(material_id=material_id, file_id=file_id)
+        await self._files.delete(file=file)
+        material.updated_at = datetime.now(timezone.utc)
+        await self._db.commit()
+        await self._remove_from_disk(stored_name=file.stored_name)
+
     async def open_for_download(self, access: Access, file_id: int, inline: bool) -> Download:
-        """Файл домашки отдаётся репетитору и тем, кому доступно занятие: участнику и его родителю."""
+        """Файл материала доступен репетитору и при публикации; файл домашки — участнику и его родителю."""
         file = await self._files.get(file_id=file_id)
-        lesson = await self._lessons.get_by_file_id(file_id=file_id) if file is not None else None
-        if file is None or lesson is None:
+        if file is None:
             raise AppError('Файл не найден', status_code=404)
-        if not access.allows(lesson=lesson):
-            raise AppError('Нет доступа к файлу', status_code=403)
+        material = await self._materials.get_by_file_id(file_id=file_id)
+        if material is not None:
+            if access.role != Role.TUTOR and not material.is_published:
+                raise AppError('Файл не найден', status_code=404)
+        else:
+            lesson = await self._lessons.get_by_file_id(file_id=file_id)
+            if lesson is None:
+                raise AppError('Файл не найден', status_code=404)
+            if not access.allows(lesson=lesson):
+                raise AppError('Нет доступа к файлу', status_code=403)
         path = self._path(stored_name=file.stored_name)
         if not path.exists():
             raise AppError('Файл отсутствует в хранилище', status_code=404)
