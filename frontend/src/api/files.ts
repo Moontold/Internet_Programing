@@ -4,7 +4,7 @@ import { api } from './client';
 import { LESSONS_KEY } from './lessons';
 import type { FileInfo } from './types';
 
-export const fileUrl = (fileId: number) => `/api/files/${fileId}`;
+export const fileUrl = (fileId: number, inline = false) => `/api/files/${fileId}${inline ? '?inline=1' : ''}`;
 
 export function useUploadFile(lessonId: number) {
   const client = useQueryClient();
