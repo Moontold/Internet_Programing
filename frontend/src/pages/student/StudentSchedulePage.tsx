@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useStudentLessons, useStudentSeries } from '../../api/cabinet';
 import { LessonList } from '../../components/LessonList';
 import { describeSeries } from '../../lib/dates';
+import { EmptyState, QueryState } from '../../components/QueryState';
 
 const nextTwoWeeks = () => ({
   start: dayjs().startOf('day').toDate(),
@@ -24,7 +25,8 @@ export function StudentSchedulePage() {
         <Title order={4} mb="xs">
           Регулярные занятия
         </Title>
-        {series.isSuccess && series.data.length === 0 && <Text c="dimmed">Регулярных занятий нет</Text>}
+        <QueryState query={series} />
+        {series.isSuccess && series.data.length === 0 && <EmptyState>Регулярных занятий нет</EmptyState>}
         {(series.data ?? []).map((item) => (
           <Text key={item.id}>
             {describeSeries(item)}
@@ -33,12 +35,16 @@ export function StudentSchedulePage() {
         ))}
       </Card>
       <Title order={4}>Ближайшие две недели</Title>
-      <LessonList
-        lessons={(lessons.data ?? []).filter((l) => l.status !== 'cancelled')}
-        showParticipants={false}
-        onOpen={(lesson) => navigate(`/lessons/${lesson.id}`)}
-        emptyText="Занятий не запланировано"
-      />
+      {lessons.isSuccess ? (
+        <LessonList
+          lessons={lessons.data.filter((l) => l.status !== 'cancelled')}
+          showParticipants={false}
+          onOpen={(lesson) => navigate(`/lessons/${lesson.id}`)}
+          emptyText="Занятий не запланировано"
+        />
+      ) : (
+        <QueryState query={lessons} />
+      )}
     </Stack>
   );
 }

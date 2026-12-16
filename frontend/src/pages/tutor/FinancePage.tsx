@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { useFinanceSummary, useMonthlyStats, useRemindPayment } from '../../api/finance';
 import { BalanceBadge } from '../../components/BalanceBadge';
 import { fmtMoney } from '../../lib/format';
+import { QueryState } from '../../components/QueryState';
 
 function Figure({ value, label }: { value: string; label: string }) {
   return (
@@ -52,62 +53,66 @@ export function FinancePage() {
         <Figure value={fmtMoney(summary.data?.total_prepaid ?? 0)} label="предоплат всего" />
       </SimpleGrid>
 
-      <Card className="data-card">
-        <Table.ScrollContainer minWidth={340}>
-          <Table verticalSpacing="sm" highlightOnHover>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Родитель</Table.Th>
-                <Table.Th>Баланс</Table.Th>
-                <Table.Th>Не оплачено</Table.Th>
-                <Table.Th />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {(summary.data?.parents ?? []).map((row) => (
-                <Table.Tr key={row.parent.id}>
-                  <Table.Td>
-                    <Anchor component={Link} to={`/parents/${row.parent.id}`}>
-                      {row.parent.full_name}
-                    </Anchor>
-                  </Table.Td>
-                  <Table.Td>
-                    <BalanceBadge balance={row.balance} debt={row.debt} compact />
-                  </Table.Td>
-                  <Table.Td c={row.unpaid_count ? undefined : 'dimmed'}>
-                    {row.unpaid_count ? `${row.unpaid_count} зан.` : '—'}
-                  </Table.Td>
-                  <Table.Td ta="right">
-                    {row.debt > 0 && (
-                      <Button
-                        size="compact-xs"
-                        variant="default"
-                        onClick={() =>
-                          remind.mutate(row.parent.id, {
-                            onSuccess: () =>
-                              notifications.show({ color: 'green', message: 'Напоминание отправлено' }),
-                            onError: (error: Error) =>
-                              notifications.show({ color: 'red', message: error.message }),
-                          })
-                        }
-                      >
-                        Напомнить
-                      </Button>
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-              {summary.data?.parents.length === 0 && (
+      {!summary.isSuccess ? (
+        <QueryState query={summary} />
+      ) : (
+        <Card className="data-card">
+          <Table.ScrollContainer minWidth={340}>
+            <Table verticalSpacing="sm" highlightOnHover>
+              <Table.Thead>
                 <Table.Tr>
-                  <Table.Td colSpan={4} c="dimmed">
-                    Родителей пока нет
-                  </Table.Td>
+                  <Table.Th>Родитель</Table.Th>
+                  <Table.Th>Баланс</Table.Th>
+                  <Table.Th>Не оплачено</Table.Th>
+                  <Table.Th />
                 </Table.Tr>
-              )}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      </Card>
+              </Table.Thead>
+              <Table.Tbody>
+                {summary.data.parents.map((row) => (
+                  <Table.Tr key={row.parent.id}>
+                    <Table.Td>
+                      <Anchor component={Link} to={`/parents/${row.parent.id}`}>
+                        {row.parent.full_name}
+                      </Anchor>
+                    </Table.Td>
+                    <Table.Td>
+                      <BalanceBadge balance={row.balance} debt={row.debt} compact />
+                    </Table.Td>
+                    <Table.Td c={row.unpaid_count ? undefined : 'dimmed'}>
+                      {row.unpaid_count ? `${row.unpaid_count} зан.` : '—'}
+                    </Table.Td>
+                    <Table.Td ta="right">
+                      {row.debt > 0 && (
+                        <Button
+                          size="compact-xs"
+                          variant="default"
+                          onClick={() =>
+                            remind.mutate(row.parent.id, {
+                              onSuccess: () =>
+                                notifications.show({ color: 'green', message: 'Напоминание отправлено' }),
+                              onError: (error: Error) =>
+                                notifications.show({ color: 'red', message: error.message }),
+                            })
+                          }
+                        >
+                          Напомнить
+                        </Button>
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+                {summary.data.parents.length === 0 && (
+                  <Table.Tr>
+                    <Table.Td colSpan={4} c="dimmed">
+                      Родителей пока нет
+                    </Table.Td>
+                  </Table.Tr>
+                )}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Card>
+      )}
 
       <Group justify="space-between" mt="md">
         <Title order={3}>Заработок по месяцам</Title>
