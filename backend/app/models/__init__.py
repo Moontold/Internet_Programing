@@ -1,7 +1,8 @@
-from app.models.enums import HomeworkStatus, LessonFormat, LessonStatus, Role
+from app.models.enums import HomeworkStatus, LessonFormat, LessonStatus, NotificationKind, Role, VkState
 from app.models.file import File, lesson_files, material_files
 from app.models.lesson import Lesson, LessonStudent
 from app.models.material import Material
+from app.models.notification import Notification
 from app.models.parent import Parent
 from app.models.payment import Payment
 from app.models.series import LessonSeries, series_students
@@ -10,7 +11,7 @@ from app.models.topic import Topic
 from app.models.user import LoginAttempt, Session, User
 
 __all__ = [
-    'HomeworkStatus', 'LessonFormat', 'LessonStatus', 'Role', 'File', 'lesson_files', 'material_files',
-    'Lesson', 'LessonStudent', 'Material', 'Parent', 'Payment', 'LessonSeries', 'series_students',
-    'Student', 'Topic', 'LoginAttempt', 'Session', 'User',
+    'HomeworkStatus', 'LessonFormat', 'LessonStatus', 'NotificationKind', 'Role', 'VkState',
+    'File', 'lesson_files', 'material_files', 'Lesson', 'LessonStudent', 'Material', 'Notification',
+    'Parent', 'Payment', 'LessonSeries', 'series_students', 'Student', 'Topic', 'LoginAttempt', 'Session', 'User',
 ]
