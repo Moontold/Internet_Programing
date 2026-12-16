@@ -15,6 +15,7 @@ from app.services.notification_service import NotificationService
 from app.services.parent_service import ParentService
 from app.services.series_service import SeriesService
 from app.services.student_service import StudentService
+from app.services.theory_service import TheoryService
 
 SESSION_COOKIE = 'session'
 
@@ -81,6 +82,10 @@ def get_notification_service(db: AsyncSession = Depends(get_session)) -> Notific
 
 def get_cabinet_service(db: AsyncSession = Depends(get_session)) -> CabinetService:
     return CabinetService(db=db)
+
+
+def get_theory_service(db: AsyncSession = Depends(get_session)) -> TheoryService:
+    return TheoryService(db=db)
 
 
 def get_session_token(request: Request) -> Optional[str]:

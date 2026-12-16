@@ -12,6 +12,13 @@ lesson_files = Table(
     Column('file_id', ForeignKey('files.id', ondelete='CASCADE'), primary_key=True),
 )
 
+material_files = Table(
+    'material_files',
+    Base.metadata,
+    Column('material_id', ForeignKey('materials.id', ondelete='CASCADE'), primary_key=True),
+    Column('file_id', ForeignKey('files.id', ondelete='CASCADE'), primary_key=True),
+)
+
 
 class File(Base):
     """Загруженный файл: байты лежат в томе UPLOAD_DIR под именем stored_name."""
