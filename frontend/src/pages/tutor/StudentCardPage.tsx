@@ -6,9 +6,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { useLessons } from '../../api/lessons';
 import { useParents } from '../../api/parents';
-import { useResetStudentPassword, useStudent, useUpdateStudent } from '../../api/students';
+import { useDeleteStudent, useResetStudentPassword, useStudent, useUpdateStudent } from '../../api/students';
 import type { StudentUpdate } from '../../api/types';
 import { BalanceBadge } from '../../components/BalanceBadge';
+import { confirmPersonDeletion } from '../../components/confirmPersonDeletion';
 import { LessonList } from '../../components/LessonList';
 import { showPassword } from '../../components/PasswordModal';
 import { StatsBadges } from '../../components/StatsBadges';
@@ -27,11 +28,33 @@ export function StudentCardPage() {
   const parents = useParents();
   const update = useUpdateStudent(studentId);
   const reset = useResetStudentPassword(studentId);
+  const remove = useDeleteStudent(studentId);
   const [editing, setEditing] = useState(false);
 
   if (!student.data) return null;
   const data = student.data;
   const onError = (error: Error) => notifications.show({ color: 'red', message: error.message });
+
+  const confirmDelete = () =>
+    confirmPersonDeletion({
+      title: 'Удалить ученика',
+      subject: `Ученик «${data.full_name}»`,
+      removedWith: [
+        'занятиями, где он единственный ученик, — они исчезнут из расписания;',
+        'местом в групповых занятиях — сами занятия останутся у других учеников;',
+        'домашними заданиями, оценками и файлами;',
+        'уведомлениями.',
+      ],
+      kept: `Родитель «${data.parent.full_name}» и его платежи останутся, баланс пересчитается.`,
+      onConfirm: () =>
+        remove.mutate(undefined, {
+          onSuccess: () => {
+            notifications.show({ color: 'green', message: 'Ученик удалён' });
+            navigate('/students', { replace: true });
+          },
+          onError,
+        }),
+    });
 
   return (
     <Stack maw={860}>
@@ -62,6 +85,9 @@ export function StudentCardPage() {
             onClick={() => update.mutate({ is_active: !data.is_active }, { onError })}
           >
             {data.is_active ? 'Деактивировать' : 'Активировать'}
+          </Button>
+          <Button variant="subtle" color="red" loading={remove.isPending} onClick={confirmDelete}>
+            Удалить
           </Button>
         </Group>
       </Group>

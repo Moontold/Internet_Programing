@@ -1,11 +1,12 @@
 import { Anchor, Badge, Button, Card, Group, Modal, Stack, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { useParent, useParents, useResetParentPassword, useUpdateParent } from '../../api/parents';
+import { useDeleteParent, useParent, useParents, useResetParentPassword, useUpdateParent } from '../../api/parents';
 import { useCreateStudent } from '../../api/students';
 import type { ParentUpdate, StudentCreate } from '../../api/types';
+import { confirmPersonDeletion } from '../../components/confirmPersonDeletion';
 import { ParentFinanceCard } from '../../components/ParentFinanceCard';
 import { ParentForm } from '../../components/ParentForm';
 import { showPassword } from '../../components/PasswordModal';
@@ -13,11 +14,13 @@ import { StudentForm } from '../../components/StudentForm';
 
 export function ParentCardPage() {
   const parentId = Number(useParams().parentId);
+  const navigate = useNavigate();
   const parent = useParent(parentId);
   const parents = useParents();
   const update = useUpdateParent(parentId);
   const reset = useResetParentPassword(parentId);
   const createChild = useCreateStudent();
+  const remove = useDeleteParent(parentId);
   const [editing, setEditing] = useState(false);
   const [addingChild, setAddingChild] = useState(false);
 
@@ -32,6 +35,30 @@ export function ParentCardPage() {
         showPassword(result.password, `Пароль для ${result.student.full_name}`);
       },
       onError,
+    });
+
+  const childrenNames = data.children.map((child) => child.full_name).join(', ');
+  const confirmDelete = () =>
+    confirmPersonDeletion({
+      title: 'Удалить родителя',
+      subject: `Родитель «${data.full_name}»`,
+      removedWith: [
+        ...(data.children.length > 0
+          ? [
+              `детьми (${childrenNames}) и всеми их занятиями, домашними заданиями, оценками и файлами — групповые занятия останутся у других учеников;`,
+            ]
+          : []),
+        'платежами;',
+        'уведомлениями.',
+      ],
+      onConfirm: () =>
+        remove.mutate(undefined, {
+          onSuccess: () => {
+            notifications.show({ color: 'green', message: 'Родитель удалён' });
+            navigate('/parents', { replace: true });
+          },
+          onError,
+        }),
     });
 
   return (
@@ -63,6 +90,9 @@ export function ParentCardPage() {
             onClick={() => update.mutate({ is_active: !data.is_active }, { onError })}
           >
             {data.is_active ? 'Деактивировать' : 'Активировать'}
+          </Button>
+          <Button variant="subtle" color="red" loading={remove.isPending} onClick={confirmDelete}>
+            Удалить
           </Button>
         </Group>
       </Group>
