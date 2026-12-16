@@ -1,28 +1,60 @@
+import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Sequence
 
+from sqlalchemy import or_
 from sqlalchemy.orm import selectinload
 
+from app.clients.vk_client import VkClient
 from app.config import settings
 from app.core import notifications as builders
 from app.database import DataBaseWorker
-from app.models import Lesson, LessonSeries, LessonStatus, LessonStudent, Notification, Role, Student, User
+from app.models import (
+    Lesson, LessonSeries, LessonStatus, LessonStudent, Notification, NotificationKind, Role, Student, User, VkLink,
+    VkState,
+)
+
+MAX_ATTEMPTS = 5
+RETRY_DELAYS_MINUTES = (1, 5, 15, 60)
+BATCH = 50
+SEND_PAUSE = 0.05
 
 LESSON_OPTIONS = [
     selectinload(Lesson.participants).selectinload(LessonStudent.student).selectinload(Student.parent),
 ]
 
 
+def _target_path(item: Notification, role: Optional[str]) -> Optional[str]:
+    """Путь на сайте для перехода из уведомления (совпадает с NotificationBell.tsx)."""
+    if item.kind == NotificationKind.SCHEDULE_CHANGED:
+        if role == Role.PARENT:
+            return '/children'
+        if role == Role.STUDENT:
+            return '/my/schedule'
+        return None
+    if item.kind in (NotificationKind.DEBT, NotificationKind.PAYMENT_REMINDER):
+        return '/children' if role == Role.PARENT else None
+    return f'/lessons/{item.lesson_id}' if item.lesson_id else None
+
+
+def _render_vk_message(item: Notification, role: Optional[str]) -> str:
+    parts = [item.title]
+    if item.body:
+        parts.append(item.body)
+    path = _target_path(item=item, role=role)
+    if path:
+        parts.append(f'{settings.app_origin.rstrip("/")}{path}')
+    return '\n'.join(parts)
+
+
 class Notifier:
-    """Напоминания по времени: «Скоро занятие», «Через 30 минут», «Не задана домашка», очистка старых.
+    """Напоминания по времени, очистка старых уведомлений и доставка во ВКонтакте."""
 
-    Доставка во ВКонтакте появится в спринте 4: записи ждут её с vk_state = pending.
-    """
-
-    def __init__(self, db: DataBaseWorker) -> None:
+    def __init__(self, db: DataBaseWorker, vk: Optional[VkClient] = None) -> None:
         self.log = logging.getLogger('Notifier')
         self._db = db
+        self._vk = vk
 
     # --- вспомогательное ----------------------------------------------------------------
 
@@ -136,6 +168,79 @@ class Notifier:
             )
             for lesson in due
         ])
+
+    async def deliver_pending(self) -> None:
+        """Доставляет накопившиеся уведомления привязанным пользователям во ВКонтакте."""
+        if self._vk is None:
+            return
+        now = datetime.now(timezone.utc)
+        pending = await self._db.filter(
+            Notification,
+            Notification.vk_state == VkState.PENDING,
+            or_(Notification.vk_next_attempt_at.is_(None), Notification.vk_next_attempt_at <= now),
+            order_by=Notification.created_at,
+            limit=BATCH,
+        )
+        if not pending:
+            return
+        user_ids = {item.user_id for item in pending}
+        links = await self._db.filter(VkLink, VkLink.user_id.in_(user_ids))
+        users = await self._db.filter(User, User.id.in_(user_ids))
+        links_by_user = {link.user_id: link for link in links if link.peer_id is not None and link.linked_at is not None}
+        roles_by_user = {user.id: user.role for user in users}
+
+        for item in pending:
+            link = links_by_user.get(item.user_id)
+            if link is None or link.peer_id is None or link.linked_at is None or item.created_at < link.linked_at:
+                await self._db.update_where(
+                    Notification,
+                    Notification.id == item.id,
+                    values={'vk_state': VkState.SKIPPED, 'vk_next_attempt_at': None},
+                )
+                continue
+
+            text = _render_vk_message(item=item, role=roles_by_user.get(item.user_id))
+            result = await self._vk.send_message(peer_id=link.peer_id, text=text)
+            attempt_now = datetime.now(timezone.utc)
+            if result.ok:
+                await self._db.update_where(
+                    Notification,
+                    Notification.id == item.id,
+                    values={'vk_state': VkState.SENT, 'vk_sent_at': attempt_now, 'vk_next_attempt_at': None},
+                )
+            elif result.forbidden:
+                forbidden_peer = link.peer_id
+                await self._db.update_where(
+                    VkLink,
+                    VkLink.peer_id == forbidden_peer,
+                    values={'peer_id': None, 'linked_at': None, 'unlinked_reason': 'messages_forbidden'},
+                )
+                links_by_user = {uid: lnk for uid, lnk in links_by_user.items() if lnk.peer_id != forbidden_peer}
+                await self._db.update_where(
+                    Notification,
+                    Notification.id == item.id,
+                    values={'vk_state': VkState.SKIPPED, 'vk_next_attempt_at': None},
+                )
+                self.log.info('VK peer %s forbade messages (901), link cleared', forbidden_peer)
+            else:
+                attempts = item.vk_attempts + 1
+                if attempts >= MAX_ATTEMPTS:
+                    await self._db.update_where(
+                        Notification,
+                        Notification.id == item.id,
+                        values={'vk_attempts': attempts, 'vk_state': VkState.FAILED, 'vk_next_attempt_at': None},
+                    )
+                else:
+                    delay_min = RETRY_DELAYS_MINUTES[min(attempts - 1, len(RETRY_DELAYS_MINUTES) - 1)]
+                    await self._db.update_where(
+                        Notification,
+                        Notification.id == item.id,
+                        values={
+                            'vk_attempts': attempts,
+                            'vk_next_attempt_at': attempt_now + timedelta(minutes=delay_min),
+                        },
+                    )
+            await asyncio.sleep(SEND_PAUSE)
 
     async def purge_old(self) -> None:
         cutoff = datetime.now(timezone.utc) - timedelta(days=settings.notifications_keep_days)

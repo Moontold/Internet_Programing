@@ -17,6 +17,7 @@ from app.services.parent_service import ParentService
 from app.services.series_service import SeriesService
 from app.services.student_service import StudentService
 from app.services.theory_service import TheoryService
+from app.services.vk_service import VkService
 
 SESSION_COOKIE = 'session'
 
@@ -91,6 +92,10 @@ def get_theory_service(db: AsyncSession = Depends(get_session)) -> TheoryService
 
 def get_deletion_service(db: AsyncSession = Depends(get_session)) -> DeletionService:
     return DeletionService(db=db)
+
+
+def get_vk_service(db: AsyncSession = Depends(get_session)) -> VkService:
+    return VkService(db=db)
 
 
 def get_session_token(request: Request) -> Optional[str]:
