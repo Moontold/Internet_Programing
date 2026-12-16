@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import NamedTuple, Optional, Sequence
 
-from sqlalchemy import Select, case, func, select, update
+from sqlalchemy import Select, case, delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -201,3 +201,21 @@ class LessonRepository:
     async def reset_color_in_series(self, series_id: int) -> None:
         """Снимает свой цвет у всех занятий серии, чтобы они взяли цвет серии."""
         await self._db.execute(update(Lesson).where(Lesson.series_id == series_id).values(color=None))
+
+    async def ids_for_student(self, student_id: int) -> list[int]:
+        """Включая мягко удалённые занятия: их «надгробия» тоже уходят с последним участником."""
+        result = await self._db.execute(select(LessonStudent.lesson_id).where(LessonStudent.student_id == student_id))
+        return list(result.scalars().all())
+
+    async def ids_without_participants(self, lesson_ids: list[int]) -> list[int]:
+        if not lesson_ids:
+            return []
+        taken = select(LessonStudent.lesson_id).where(LessonStudent.lesson_id == Lesson.id)
+        result = await self._db.execute(select(Lesson.id).where(Lesson.id.in_(lesson_ids), ~exists(taken)))
+        return list(result.scalars().all())
+
+    async def delete_by_ids(self, lesson_ids: list[int]) -> None:
+        if not lesson_ids:
+            return
+        await self._db.execute(delete(Lesson).where(Lesson.id.in_(lesson_ids)))
+        await self._db.flush()

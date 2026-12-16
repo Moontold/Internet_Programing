@@ -2,11 +2,18 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends
 
-from app.routers.deps import get_finance_service, get_notification_service, get_parent_service, require_tutor
+from app.routers.deps import (
+    get_deletion_service,
+    get_finance_service,
+    get_notification_service,
+    get_parent_service,
+    require_tutor,
+)
 from app.schemas.auth import PasswordPayload, PasswordResponse
 from app.schemas.base import OkResponse
 from app.schemas.finance import ParentFinanceResponse, PaymentCreate, PaymentResponse
 from app.schemas.parent import ParentCreate, ParentCreatedResponse, ParentResponse, ParentsResponse, ParentUpdate
+from app.services.deletion_service import DeletionService
 from app.services.finance_service import FinanceService
 from app.services.notification_service import NotificationService
 from app.services.parent_service import ParentService
@@ -76,4 +83,13 @@ async def remind_payment(
     service: NotificationService = Depends(get_notification_service),
 ) -> OkResponse:
     await service.remind_payment(parent_id=parent_id)
+    return OkResponse()
+
+
+@router.delete('/{parent_id}', response_model=OkResponse, summary='Полностью удалить родителя, его детей и платежи')
+async def delete_parent(
+    parent_id: int,
+    service: DeletionService = Depends(get_deletion_service),
+) -> OkResponse:
+    await service.delete_parent(parent_id=parent_id)
     return OkResponse()

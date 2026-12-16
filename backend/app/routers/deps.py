@@ -8,6 +8,7 @@ from app.database import get_session
 from app.models import Role, User
 from app.services.auth_service import AuthService
 from app.services.cabinet_service import CabinetService
+from app.services.deletion_service import DeletionService
 from app.services.file_service import FileService
 from app.services.finance_service import FinanceService
 from app.services.lesson_service import LessonService
@@ -86,6 +87,10 @@ def get_cabinet_service(db: AsyncSession = Depends(get_session)) -> CabinetServi
 
 def get_theory_service(db: AsyncSession = Depends(get_session)) -> TheoryService:
     return TheoryService(db=db)
+
+
+def get_deletion_service(db: AsyncSession = Depends(get_session)) -> DeletionService:
+    return DeletionService(db=db)
 
 
 def get_session_token(request: Request) -> Optional[str]:
