@@ -13,12 +13,12 @@ interface AuthValue {
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
-const ME_KEY = ['auth', 'me'];
+const ME_QUERY_KEY = ['auth', 'me'];
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const query = useQuery({
-    queryKey: ME_KEY,
+    queryKey: ME_QUERY_KEY,
     queryFn: async () => {
       try {
         return await authApi.me();
@@ -33,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handler = () => {
-      client.setQueryData(ME_KEY, null);
+      client.setQueryData(ME_QUERY_KEY, null);
       client.removeQueries({ predicate: (item) => item.queryKey[0] !== 'auth' });
     };
     window.addEventListener(AUTH_LOGOUT_EVENT, handler);
@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (loginValue: string, password: string) => {
       const profile = await authApi.login(loginValue, password);
-      client.setQueryData(ME_KEY, profile);
+      client.setQueryData(ME_QUERY_KEY, profile);
       return profile;
     },
     [client],
@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await authApi.logout();
-    client.setQueryData(ME_KEY, null);
+    client.setQueryData(ME_QUERY_KEY, null);
     client.clear();
   }, [client]);
 

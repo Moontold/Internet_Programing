@@ -11,33 +11,33 @@ import type {
   PaymentUpdate,
 } from './types';
 
-export const FINANCE_KEY = 'finance';
+export const FINANCE_QUERY_KEY = 'finance';
 
 export const useFinanceSummary = () =>
-  useQuery({ queryKey: [FINANCE_KEY, 'summary'], queryFn: () => api.get<FinanceSummary>('/finance/summary') });
+  useQuery({ queryKey: [FINANCE_QUERY_KEY, 'summary'], queryFn: () => api.get<FinanceSummary>('/finance/summary') });
 
 export const useMonthlyStats = (year: number) =>
   useQuery({
-    queryKey: [FINANCE_KEY, 'stats', year],
+    queryKey: [FINANCE_QUERY_KEY, 'stats', year],
     queryFn: () => api.get<MonthlyStats>(`/finance/stats?year=${year}`),
   });
 
 export const useParentFinance = (parentId: number) =>
   useQuery({
-    queryKey: [FINANCE_KEY, 'parent', parentId],
+    queryKey: [FINANCE_QUERY_KEY, 'parent', parentId],
     queryFn: () => api.get<ParentFinance>(`/parents/${parentId}/finance`),
     enabled: Number.isFinite(parentId),
   });
 
 export const useOwnBalance = () =>
-  useQuery({ queryKey: [FINANCE_KEY, 'own'], queryFn: () => api.get<ParentBalance>('/parent/finance') });
+  useQuery({ queryKey: [FINANCE_QUERY_KEY, 'own'], queryFn: () => api.get<ParentBalance>('/parent/finance') });
 
 function usePaymentMutation<TVars>(fn: (vars: TVars) => Promise<unknown>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      client.invalidateQueries({ queryKey: [FINANCE_KEY] });
+      client.invalidateQueries({ queryKey: [FINANCE_QUERY_KEY] });
       client.invalidateQueries({ queryKey: ['parents'] });
       client.invalidateQueries({ queryKey: ['students'] });
       client.invalidateQueries({ queryKey: ['lessons'] });

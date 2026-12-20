@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type { VkStatus } from './types';
 
-export const VK_KEY = 'vk';
+export const VK_QUERY_KEY = 'vk';
 
 const CODE_POLL_MS = 5_000;
 
@@ -12,7 +12,7 @@ export const isCodeActive = (status: VkStatus, now = Date.now()) =>
 
 export const useVkStatus = () =>
   useQuery({
-    queryKey: [VK_KEY],
+    queryKey: [VK_QUERY_KEY],
     queryFn: () => api.get<VkStatus>('/vk'),
     refetchOnWindowFocus: true,
     refetchInterval: (query) => {
@@ -25,7 +25,7 @@ function useVkMutation<TResult>(fn: () => Promise<TResult>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => client.invalidateQueries({ queryKey: [VK_KEY] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: [VK_QUERY_KEY] }),
   });
 }
 
