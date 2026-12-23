@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Card, Group, Modal, Switch, Table, Text, Title } from '@mantine/core';
+import { Anchor, Badge, Button, Card, Group, Modal, Switch, Table, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,6 +9,7 @@ import type { StudentCreate } from '../../api/types';
 import { showPassword } from '../../components/PasswordModal';
 import { StudentForm } from '../../components/StudentForm';
 import { fmtMoney, formatLabel, gradeLabel } from '../../lib/format';
+import { EmptyState, QueryState } from '../../components/QueryState';
 
 export function StudentsPage() {
   const [onlyActive, setOnlyActive] = useState(true);
@@ -41,8 +42,10 @@ export function StudentsPage() {
           <Button onClick={() => setOpen(true)}>Добавить</Button>
         </Group>
       </Group>
-      {students.isSuccess && rows.length === 0 ? (
-        <Text c="dimmed">{onlyActive ? 'Активных учеников нет.' : 'Учеников пока нет.'}</Text>
+      {!students.isSuccess ? (
+        <QueryState query={students} />
+      ) : rows.length === 0 ? (
+        <EmptyState>{onlyActive ? 'Активных учеников нет.' : 'Учеников пока нет.'}</EmptyState>
       ) : (
         <Card className="data-card">
           <Table.ScrollContainer minWidth={680}>

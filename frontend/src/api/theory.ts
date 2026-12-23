@@ -11,16 +11,16 @@ import type {
   TopicTree,
 } from './types';
 
-export const THEORY_KEY = 'theory';
+export const THEORY_QUERY_KEY = 'theory';
 
 export const MIN_SEARCH_LENGTH = 2;
 
 export const useTheoryTree = () =>
-  useQuery({ queryKey: [THEORY_KEY, 'tree'], queryFn: () => api.get<TopicTree>('/theory/tree').then((r) => r.topics) });
+  useQuery({ queryKey: [THEORY_QUERY_KEY, 'tree'], queryFn: () => api.get<TopicTree>('/theory/tree').then((r) => r.topics) });
 
 export const useTopic = (topicId: number | null) =>
   useQuery({
-    queryKey: [THEORY_KEY, 'topic', topicId],
+    queryKey: [THEORY_QUERY_KEY, 'topic', topicId],
     queryFn: () => api.get<TopicDetail>(`/theory/topics/${topicId}`),
     enabled: topicId !== null,
     retry: false,
@@ -28,7 +28,7 @@ export const useTopic = (topicId: number | null) =>
 
 export const useMaterial = (materialId: number) =>
   useQuery({
-    queryKey: [THEORY_KEY, 'material', materialId],
+    queryKey: [THEORY_QUERY_KEY, 'material', materialId],
     queryFn: () => api.get<MaterialDetail>(`/theory/materials/${materialId}`),
     enabled: Number.isFinite(materialId),
     retry: false,
@@ -36,7 +36,7 @@ export const useMaterial = (materialId: number) =>
 
 export const useTheorySearch = (query: string) =>
   useQuery({
-    queryKey: [THEORY_KEY, 'search', query.trim()],
+    queryKey: [THEORY_QUERY_KEY, 'search', query.trim()],
     queryFn: () => api.get<SearchResults>(`/theory/search${qs({ q: query.trim() })}`),
     enabled: query.trim().length >= MIN_SEARCH_LENGTH,
   });
@@ -45,7 +45,7 @@ function useTheoryMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => client.invalidateQueries({ queryKey: [THEORY_KEY] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: [THEORY_QUERY_KEY] }),
   });
 }
 

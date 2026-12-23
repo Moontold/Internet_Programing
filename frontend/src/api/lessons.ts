@@ -12,13 +12,13 @@ import type {
   Scope,
 } from './types';
 
-export const LESSONS_KEY = 'lessons';
+export const LESSONS_QUERY_KEY = 'lessons';
 
 export type CancelScope = Exclude<Scope, 'all'>;
 
 export const useLessons = (start: Date, end: Date, studentId?: number) =>
   useQuery({
-    queryKey: [LESSONS_KEY, 'range', toIso(start), toIso(end), studentId ?? null],
+    queryKey: [LESSONS_QUERY_KEY, 'range', toIso(start), toIso(end), studentId ?? null],
     queryFn: () =>
       api
         .get<{ lessons: LessonShort[] }>(`/lessons${qs({ start: toIso(start), end: toIso(end), student_id: studentId })}`)
@@ -26,14 +26,14 @@ export const useLessons = (start: Date, end: Date, studentId?: number) =>
   });
 
 export const useLesson = (id: number) =>
-  useQuery({ queryKey: [LESSONS_KEY, id], queryFn: () => api.get<Lesson>(`/lessons/${id}`), enabled: Number.isFinite(id) });
+  useQuery({ queryKey: [LESSONS_QUERY_KEY, id], queryFn: () => api.get<Lesson>(`/lessons/${id}`), enabled: Number.isFinite(id) });
 
 export function useScheduleMutation<TVars>(fn: (vars: TVars) => Promise<unknown>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      client.invalidateQueries({ queryKey: [LESSONS_KEY] });
+      client.invalidateQueries({ queryKey: [LESSONS_QUERY_KEY] });
       client.invalidateQueries({ queryKey: ['students'] });
       client.invalidateQueries({ queryKey: ['cabinet'] });
       client.invalidateQueries({ queryKey: ['finance'] });

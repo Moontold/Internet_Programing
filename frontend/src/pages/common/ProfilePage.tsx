@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 
 import { authApi } from '../../api/auth';
 import { useAuth } from '../../auth/AuthContext';
+import { VkCard } from '../../components/VkCard';
 
 export function ProfilePage() {
   const { user } = useAuth();
@@ -72,6 +73,7 @@ export function ProfilePage() {
           </Button>
         </Stack>
       </Card>
+      <VkCard />
     </Stack>
   );
 }

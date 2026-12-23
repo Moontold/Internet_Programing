@@ -6,6 +6,7 @@ import { useMarkNotificationsRead, useNotifications } from '../api/notifications
 import type { NotificationItem, Role } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { fmtRelative } from '../lib/dates';
+import { QueryState } from './QueryState';
 
 const SCHEDULE_SECTION: Partial<Record<Role, string>> = { parent: '/children', student: '/my/schedule' };
 const MONEY_KINDS: NotificationItem['kind'][] = ['debt', 'payment_reminder'];
@@ -69,7 +70,8 @@ export function NotificationBell() {
         </Indicator>
       </Popover.Target>
       <Popover.Dropdown p={0} maw="calc(100vw - 32px)">
-        {items.length === 0 && (
+        <QueryState query={feed} />
+        {feed.isSuccess && items.length === 0 && (
           <Text size="sm" c="dimmed" p="md">
             Пока ничего нового
           </Text>
